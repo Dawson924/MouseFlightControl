@@ -1,7 +1,8 @@
-import logging
 from abc import ABC, abstractmethod
 from collections import defaultdict
 from typing import Any, DefaultDict, Dict, Literal
+
+from loguru import logger
 
 from common.axis import (
     AXIS_CENTER,
@@ -144,11 +145,11 @@ class JoystickDevice(ABC):
             mapped_axis = self.axis_mapping[axis]
             self._set_axis(mapped_axis, converted_val)
         except Exception as e:
-            logging.error(f'Failed to apply axis {axis} value {value}: {str(e)}')
+            logger.error(f'Failed to apply axis {axis} value {value}: {str(e)}')
 
     def set_button(self, button_id: int, pressed: bool) -> bool:
         if button_id not in self.button_mapping:
-            logging.warning(f'Unsupported button ID {button_id} (device type: {self.__class__.__name__})')
+            logger.warning(f'Unsupported button ID {button_id} (device type: {self.__class__.__name__})')
             return False
 
         try:
@@ -156,7 +157,7 @@ class JoystickDevice(ABC):
             self._set_button(target_btn, pressed)
             return True
         except Exception as e:
-            logging.error(f'Failed to set button {button_id}: {str(e)}')
+            logger.error(f'Failed to set button {button_id}: {str(e)}')
             return False
 
 
@@ -228,7 +229,7 @@ class VJoyDevice(JoystickDevice):
             self.device.reset_buttons()
             self._curves.clear()
         except Exception as e:
-            logging.error(f'Failed to reset device: {str(e)}')
+            logger.error(f'Failed to reset device: {str(e)}')
 
 
 class XboxDevice(JoystickDevice):
@@ -308,4 +309,4 @@ class XboxDevice(JoystickDevice):
             self.left_joystick = [AXIS_CENTER, AXIS_CENTER]
             self.right_joystick = [AXIS_CENTER, AXIS_CENTER]
         except Exception as e:
-            logging.error(f'Failed to reset device: {str(e)}')
+            logger.error(f'Failed to reset device: {str(e)}')
