@@ -4,8 +4,23 @@ from PySide2.QtWidgets import QApplication, QWidget
 
 
 class IndicatorWindow(QWidget):
-    def __init__(self, parent, x, y, bg_color, line_color, bg_square_size=200, scale=1.0):
-        super().__init__(parent)
+    def __init__(self):
+        super().__init__()
+
+    def setup(self, x, y, bg_color, line_color, square_size, scale=1.0):
+        self._x = x
+        self._y = y
+        self._bg_color = bg_color
+        self._line_color = line_color
+        self._square_size = square_size
+        self._scale = scale
+        self.init_window()
+        self.init_state()
+        self.init_geometry()
+        self.init_colors()
+        self.init_timer()
+
+    def init_window(self):
         self.setWindowFlags(
             Qt.FramelessWindowHint
             | Qt.WindowStaysOnTopHint
@@ -17,6 +32,7 @@ class IndicatorWindow(QWidget):
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
 
+    def init_state(self):
         self.target_throttle = 0.0
         self.target_rudder = 0.5
         self.target_x = 0.5
@@ -26,37 +42,40 @@ class IndicatorWindow(QWidget):
         self.current_x = self.target_x
         self.current_y = self.target_y
 
+    def init_geometry(self):
+        self.screen_rect = QApplication.primaryScreen().geometry()
+        self.setGeometry(self.screen_rect)
+        self.square_size = self._square_size * self._scale
+        if self._x < 0:
+            self.square_x = self.screen_rect.width() - self.square_size - abs(self._x)
+        else:
+            self.square_x = self._x
+        if self._y < 0:
+            self.square_y = self.screen_rect.height() - self.square_size - abs(self._y)
+        else:
+            self.square_y = self._y
+        self.update_line_widths()
+
+    def init_colors(self):
+        self._background_color = QColor(*self._bg_color)
+        self._foreground_color = QColor(*self._line_color)
+
+    def init_timer(self):
         self.refresh_timer = QTimer(self)
         self.refresh_timer.setInterval(4)
         self.refresh_timer.timeout.connect(self._smooth_update_and_paint)
         self.refresh_timer.start()
 
-        self.screen_rect = QApplication.primaryScreen().geometry()
-        self.setGeometry(self.screen_rect)
-        self.bg_square_size = bg_square_size * scale
-        if x < 0:
-            self.bg_square_x = self.screen_rect.width() - self.bg_square_size - abs(x)
-        else:
-            self.bg_square_x = x
-        if y < 0:
-            self.bg_square_y = self.screen_rect.height() - self.bg_square_size - abs(y)
-        else:
-            self.bg_square_y = y
-
-        # 线条宽度基于背景尺寸比例计算
-        self.base_line = 0.006 * self.bg_square_size
-        self.shifted_line = 0.019 * self.bg_square_size
-
-        self._background_color = QColor(*bg_color)
-        self._foreground_color = QColor(*line_color)
+    # 线条宽度基于背景尺寸比例计算
+    def update_line_widths(self):
+        self.base_line = 0.006 * self.square_size
+        self.shifted_line = 0.019 * self.square_size
 
     def set_background_color(self, r: int, g: int, b: int, a: int):
-        """设置背景颜色，参数为RGBA值（0-255）"""
         self._background_color = QColor(r, g, b, a)
         self.update()
 
     def set_foreground_color(self, r: int, g: int, b: int, a: int):
-        """设置前景线段颜色，参数为RGBA值（0-255）"""
         self._foreground_color = QColor(r, g, b, a)
         self.update()
 
@@ -71,20 +90,14 @@ class IndicatorWindow(QWidget):
         self.target_y = max(0.0, min(1.0, y_value))
 
     def set_position(self, x, y):
-        if x < 0:
-            self.bg_square_x = self.screen_rect.width() - self.bg_square_size - abs(x)
-        else:
-            self.bg_square_x = x
-        if y < 0:
-            self.bg_square_y = self.screen_rect.height() - self.bg_square_size - abs(y)
-        else:
-            self.bg_square_y = y
+        self.square_x = x
+        self.square_y = y
+
         self.update()
 
     def set_size(self, size):
-        self.bg_square_size = size
-        self.base_line = 0.006 * self.bg_square_size
-        self.shifted_line = 0.019 * self.bg_square_size
+        self.square_size = size
+        self.update_line_widths()
         self.update()
 
     def _smooth_update_and_paint(self):
@@ -124,7 +137,7 @@ class IndicatorWindow(QWidget):
     def draw_transparent_background(self, painter):
         painter.setBrush(QBrush(self._background_color))
         painter.setPen(Qt.NoPen)
-        painter.drawRect(self.bg_square_x, self.bg_square_y, self.bg_square_size, self.bg_square_size)
+        painter.drawRect(self.square_x, self.square_y, self.square_size, self.square_size)
 
     def draw_throttle_axis(self, painter, value):
         base_x_ratio = 0.1
@@ -133,11 +146,11 @@ class IndicatorWindow(QWidget):
         aux_line_offset_ratio = 0.025
         indicator_offset_ratio = 0.05
 
-        base_x = self.bg_square_x + base_x_ratio * self.bg_square_size
-        base_y = self.bg_square_y + base_y_ratio * self.bg_square_size
-        line_height = line_height_ratio * self.bg_square_size
-        aux_offset = aux_line_offset_ratio * self.bg_square_size
-        indicator_offset = indicator_offset_ratio * self.bg_square_size
+        base_x = self.square_x + base_x_ratio * self.square_size
+        base_y = self.square_y + base_y_ratio * self.square_size
+        line_height = line_height_ratio * self.square_size
+        aux_offset = aux_line_offset_ratio * self.square_size
+        indicator_offset = indicator_offset_ratio * self.square_size
 
         fg_r = self._foreground_color.red()
         fg_g = self._foreground_color.green()
@@ -180,10 +193,10 @@ class IndicatorWindow(QWidget):
         line_length_ratio = 0.7  # 原140 → 200*0.7
         aux_line_offset_ratio = 0.025  # 原5 → 200*0.025
 
-        base_x = self.bg_square_x + base_x_ratio * self.bg_square_size
-        base_y = self.bg_square_y + base_y_ratio * self.bg_square_size
-        line_length = line_length_ratio * self.bg_square_size
-        aux_offset = aux_line_offset_ratio * self.bg_square_size
+        base_x = self.square_x + base_x_ratio * self.square_size
+        base_y = self.square_y + base_y_ratio * self.square_size
+        line_length = line_length_ratio * self.square_size
+        aux_offset = aux_line_offset_ratio * self.square_size
 
         # 提取前景色分量
         fg_r = self._foreground_color.red()
@@ -219,12 +232,12 @@ class IndicatorWindow(QWidget):
         diamond_horiz_ratio = 0.025  # 原5 → 200*0.025
         diamond_pen_ratio = 0.01  # 原2 → 200*0.01
 
-        center_x = self.bg_square_x + center_x_ratio * self.bg_square_size
-        center_y = self.bg_square_y + center_y_ratio * self.bg_square_size
-        cross_size = cross_size_ratio * self.bg_square_size
-        diamond_vert = diamond_vert_ratio * self.bg_square_size
-        diamond_horiz = diamond_horiz_ratio * self.bg_square_size
-        diamond_pen = diamond_pen_ratio * self.bg_square_size
+        center_x = self.square_x + center_x_ratio * self.square_size
+        center_y = self.square_y + center_y_ratio * self.square_size
+        cross_size = cross_size_ratio * self.square_size
+        diamond_vert = diamond_vert_ratio * self.square_size
+        diamond_horiz = diamond_horiz_ratio * self.square_size
+        diamond_pen = diamond_pen_ratio * self.square_size
 
         fg_r = self._foreground_color.red()
         fg_g = self._foreground_color.green()

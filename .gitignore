@@ -9,6 +9,7 @@
 build/
 dist/
 out/
+config/
 config.yml
 data.yml
 script.ini

@@ -1,4 +1,5 @@
 AutoConnect: Автоподключение
+AwaitingData: ОЖИДАНИЕ ДАННЫХ
 BackToModules: В МОДУЛИ
 ButtonMapping: Назначение кнопок мыши
 CameraFov: Поле зрения свободной камеры
@@ -52,8 +53,8 @@ RudderSpeed: Скорость руля
 RuntimeEnv: Окружение
 Scale: Масштаб
 ScreenInfo: Информация о экране
-SelectExtension: Выберите расширение для настройки
 Script: Скрипт
+SelectExtension: Выберите расширение для настройки
 Sensitive: Чувствительность
 ShowCaptions: Подписи
 ShowCursor: Показать курсор

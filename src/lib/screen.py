@@ -15,7 +15,7 @@ class ScreenGeometry:
                 self.scale,
             ) = get_screen_geometry(winId, screen)
         except Exception as e:
-            from lib.log import logger
+            from loguru import logger
 
             logger.error(f'Failed to get screen geometry: {e}')
             self.screen_width = 1920

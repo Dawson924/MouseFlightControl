@@ -8,27 +8,20 @@ class Plugin(Extension):
     name = 'Speed Adjuster'
 
     def get_default_config(self):
-        return {
-            'toggle_key': 'shift + `'
-        }
+        return {'toggle_key': 'Shift+`', 'target_speed': 4}
 
     def setup(self, runtime: RuntimeContext):
         self.runtime = runtime
         self.original_speed = None
         self.is_active = False
+        self.config = runtime.load_settings(self.id)
+        if not self.config:
+            self.config = self.get_default_config()
 
-        config = runtime.load_settings(self.id)
-        if not config:
-            config = self.get_default_config()
-        self.toggle_key = config.get('toggle_key')
+        self.toggle_key = self.config.get('toggle_key')
 
-        runtime.on('tick', self._on_tick)
-
-    def _on_tick(self, dt: float):
+    def tick(self, dt: float):
         input = self.runtime.input
-
-        if not input:
-            return
 
         if input.is_hotkey_pressed(self.toggle_key):
             self._toggle()
@@ -43,9 +36,10 @@ class Plugin(Extension):
         if self.original_speed is None:
             self.original_speed = get_mouse_speed()
 
-        new_speed = int(self.original_speed * 2.5)
-        set_mouse_speed(new_speed)
-        self.is_active = True
+        new_speed = self.config.get('target_speed')
+        if new_speed is not None:
+            set_mouse_speed(new_speed)
+            self.is_active = True
 
     def _disable(self):
         if self.original_speed is not None:

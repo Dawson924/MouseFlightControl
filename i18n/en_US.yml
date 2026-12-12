@@ -1,4 +1,5 @@
 AutoConnect: Auto Connect
+AwaitingData: AWAITING DATA
 BackToModules: BACK TO MODULES
 ButtonMapping: Mouse Button Mapping
 CameraFov: Field of View
@@ -52,8 +53,8 @@ RudderSpeed: Rudder Speed
 RuntimeEnv: Environment
 Scale: Scale
 ScreenInfo: Screen info
-SelectExtension: Select an extension to configure
 Script: Script
+SelectExtension: Select an extension to configure
 Sensitive: Sensitive
 ShowCaptions: Captions
 ShowCursor: Show Cursor

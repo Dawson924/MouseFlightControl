@@ -1,7 +1,6 @@
 import json
 import socket
 import threading
-import time
 from queue import Empty, Queue
 from typing import Optional
 
@@ -56,10 +55,10 @@ class DCSConnect(FlightConnect):
                 self.udp_listener.daemon = True
                 self.udp_listener.start()
 
-            logger.info('Connected successfully')
         except Exception as e:
             self.connected = False
             logger.exception(f'Unexpected error while connecting to DCS: {e}')
+
         finally:
             return self.connected
 

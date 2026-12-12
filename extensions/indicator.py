@@ -7,11 +7,7 @@ class Plugin(Extension):
     version = '1.0.0'
 
     def get_default_config(self):
-        return {
-            'indicator_x': 50,
-            'indicator_y': -50,
-            'indicator_size': 250
-        }
+        return {'indicator_x': 30, 'indicator_y': 30, 'indicator_size': 200}
 
     def __init__(self):
         self._config = {}
@@ -33,7 +29,18 @@ class Plugin(Extension):
 
         x = self._config.get('indicator_x')
         y = self._config.get('indicator_y')
-        size = self._config.get('indicator_size')
+        bg_color = (255, 90, 0, 50)
+        line_color = (255, 0, 0, 255)
+        square_size = self._config.get('indicator_size')
+        scale = 1.0
 
+        self._indicator.setup(
+            x,
+            y,
+            bg_color,
+            line_color,
+            square_size,
+            scale,
+        )
         self._indicator.set_position(x, y)
-        self._indicator.set_size(size)
+        self._indicator.set_size(square_size)

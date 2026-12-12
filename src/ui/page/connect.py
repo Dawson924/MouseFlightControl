@@ -18,7 +18,7 @@ from PySide2.QtWidgets import (
 import i18n
 from connect.DCS import DCSConnect
 from connect.flight import FlightConnect
-from connect.install import install, is_installed
+from connect.installer import install, is_installed
 from connect.MSFS import MSFSConnect
 from connect.platform import LocalModules, Simulator
 from data.flight import FlightData
@@ -512,13 +512,12 @@ class ConnectPage(AbstractPage):
         else:
             self.simulator = Simulator.DCS
 
-        self.check_dependencies()
         for _sim in SIM_APPS.keys():
             self._create_module_cards(_sim)
 
     def init_connect(self):
         try:
-            logger.info('Attempting to connect...')
+            logger.info('Initializing FlightConnect connection...')
 
             if self.connector:
                 self.connector.disconnect()
@@ -628,9 +627,13 @@ class ConnectPage(AbstractPage):
                     text=i18n.t('NoUserDataPathFound', simulator=simulator.full_name),
                 )
 
+        elif result == QMessageBox.No:
+            self.config['auto_connect'] = False
+
     def _set_model(self, mod_id=None):
         if not mod_id:
             self.flight['Connect']['model'] = ''
+            self.flight['Input']['flight_mode'] = 0
             self.model = None
             logger.debug('MODEL: None')
             return
@@ -651,8 +654,8 @@ class ConnectPage(AbstractPage):
 
         logger.debug(f'MODEL: {mod_id}')
 
-    def _set_model_label(self, text, active=False):
-        if active:
+    def _set_model_label(self, text, large=False):
+        if large:
             self.module_label.setText(text)
             self.module_label.setStyleSheet("""
                 QLabel {
@@ -718,8 +721,8 @@ class ConnectPage(AbstractPage):
             self.sim_label.setText(SIM_APPS[self.simulator]['name'])
 
         if connecting:
-            self._toggle_panel(True)
-            self._set_model_label('NO CONNECTION')
+            self.toggle_panel(True)
+            self._set_model_label(i18n.t('AwaitingData') + '. . .')
             self._set_model_image(None)
             self._render_options(0)
             self.page_navigation.hide()
@@ -731,9 +734,9 @@ class ConnectPage(AbstractPage):
             self._set_model_label(display_name, True)
             image_path = module.get('image_path')
             self._set_model_image(image_path)
-            self._toggle_panel(True)
+            self.toggle_panel(True)
         else:
-            self._toggle_panel(False)
+            self.toggle_panel(False)
 
     def _render_options(self, mode):
         self._current_page = 1
@@ -743,7 +746,9 @@ class ConnectPage(AbstractPage):
         _fields = self._get_flight_options(mode)
 
         if not _fields:
-            label = QLabel('NO MODULE SELECTED')
+            label = QLabel(
+                'NO MODULE SELECTED' if not self.config['auto_connect'] else i18n.t('AwaitingData') + '. . .'
+            )
             label.setAlignment(Qt.AlignCenter)
             label.setStyleSheet("""
                 QLabel {
@@ -892,7 +897,7 @@ class ConnectPage(AbstractPage):
         self._set_module_content(mod_id, self.config['auto_connect'] and mod_id is None)
         events.emit('model_changed', mod_id)
 
-    def _toggle_panel(self, visible: bool = True):
+    def toggle_panel(self, visible: bool = True):
         if visible:
             self.simulatorLabel.hide()
             self.simulatorDropdown.hide()
@@ -929,7 +934,7 @@ class ConnectPage(AbstractPage):
         elif data.model != self.model:
             logger.debug(f'FLIGHTCONNECT: {data.model} received from {self.simulator}')
             self._set_module(data.model)
-            self._toggle_panel(True)
+            self.toggle_panel(True)
 
             module = self.modules.get(data.model)
             if module:
@@ -950,7 +955,7 @@ class ConnectPage(AbstractPage):
             extension_loader.emit_event('simulator_changed', simulator)
             self.init_connect()
             self.ui_modules(simulator)
-            self._toggle_panel(False)
+            self.toggle_panel(False)
 
         logger.debug(f'SIMULATOR: {simulator}')
 
@@ -972,7 +977,10 @@ class ConnectPage(AbstractPage):
         simulator = self.simulator
 
         if self.config['auto_connect']:
-            self._toggle_panel(True)
+            self._no_data = False
+            self._in_spectator = False
+            self.toggle_panel(True)
+            self.check_dependencies()
 
         elif model:
             if not simulator:
@@ -988,7 +996,7 @@ class ConnectPage(AbstractPage):
             self.update_states()
 
         else:
-            self._toggle_panel(False)
+            self.toggle_panel(False)
 
         self.simulatorDropdown.blockSignals(True)
         if simulator:

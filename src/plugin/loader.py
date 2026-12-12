@@ -121,7 +121,7 @@ class ExtensionLoader:
                 if self.load_extension(ext_path, ext_id):
                     loaded_count += 1
 
-        logger.info(f'Loaded {loaded_count} extensions from {extensions_dir}')
+        logger.info(f'Loaded {loaded_count} extensions')
         return loaded_count
 
     def load_model(self, module_path: str, model: str) -> Optional[Extension]:

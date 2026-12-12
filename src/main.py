@@ -44,8 +44,6 @@ from ui.screen.IndicatorWindow import IndicatorWindow
 from ui.window.extension import ExtensionWindow
 from utils import check_overflow, wheel_step
 
-input = None
-
 enabled = False
 stop_thread = False
 
@@ -78,18 +76,14 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self.main_thread: threading.Thread = None
         self.connector: FlightConnect = None
+        self.input: InputDevices = InputDevices()
         self.debug: bool = False
         self.running: bool = False
         self.process: psutil.Process = psutil.Process(os.getpid())
         self.original_mouse_speed: int = get_mouse_speed()
         self.target_fps: int = 250
         self.frame_interval: float = 1.0 / self.target_fps
-
-        self.indicator_x = 30
-        self.indicator_y = -30
-        self.indicator_bg_color = (255, 90, 0, 50)
-        self.indicator_line_color = (255, 0, 0, 255)
-        self.indicator_size = 200
+        self.axis = AxisPos(0, 0, AXIS_MIN, 0, 0, 0, fov(90))
         self.device = 'vjoy'
         self.device_id = 1
         self.axis_speed = 15
@@ -97,24 +91,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self.damping_v = 1.0
 
         self.config, self.flightdata = load_all_data()
-        registry.singleton('config', self.config)
-        registry.singleton('flightdata', self.flightdata)
 
         i18n.set('locale', self.config.get('language'))
 
-        self.init_joystick()
-
-        self.indicator = IndicatorWindow(
-            None,
-            self.indicator_x,
-            self.indicator_y,
-            self.indicator_bg_color,
-            self.indicator_line_color,
-            self.indicator_size,
-            self.scale,
-        )
+        self.message_box = MessageBox(self)
+        self.indicator = IndicatorWindow()
 
         self.init_extensions()
+        self.init_joystick()
 
         self.modules = load_modules()
         registry.singleton('modules', self.modules)
@@ -308,9 +292,6 @@ class MainWindow(QtWidgets.QMainWindow):
         font.setWeight(QFont.Normal)
         QtWidgets.QApplication.instance().setFont(font)
 
-        self.message_box = MessageBox(self)
-        registry.singleton('message_box', self.message_box)
-
         self.init_pages()
 
     def init_pages(self):
@@ -347,12 +328,14 @@ class MainWindow(QtWidgets.QMainWindow):
     def init_extensions(self):
         registry.singleton('main_window', self)
         registry.singleton('axis', self.axis)
+        registry.singleton('input', self.input)
         registry.singleton('indicator', self.indicator)
+        registry.singleton('message_box', self.message_box)
+        registry.singleton('config', self.config)
+        registry.singleton('flightdata', self.flightdata)
 
         extension_loader.load(EXTENSIONS_PATH)
         extension_loader.start_all()
-
-        logger.info(f'Extension system initialized. Loaded {len(extension_loader.extensions)} extensions')
 
     def create_menu(self):
         self.general_menu = self.menuBar().addMenu('')
@@ -465,14 +448,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self.showCursor.emit(False)
 
     def closeEvent(self, event):
-        global stop_thread, input
+        global stop_thread
         stop_thread = True
 
         if self.main_thread:
             self.main_thread.join()
 
-        if input:
-            input.stop_wheel_listener()
+        if self.input:
+            self.input.stop_wheel_listener()
 
         extension_loader.stop_all()
 
@@ -502,10 +485,10 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.showMessage.emit(i18n.t('NoControl'), 'red', 1000)
 
     def main(self):
-        global delta_x, delta_y, enabled, input
+        global delta_x, delta_y, enabled
         try:
-            if not input:
-                input = InputDevices()
+            if not self.input:
+                self.input = InputDevices()
 
             self.joystick.update_filters(self.flightdata.get_filters())
             controllers.refresh_fields()
@@ -513,7 +496,7 @@ class MainWindow(QtWidgets.QMainWindow):
             config = self.config
             flight = self.flightdata
 
-            input.set_mouse_position(self.center_x, self.center_y)
+            self.input.set_mouse_position(self.center_x, self.center_y)
 
             def map_to_percentage(value, reverse=False):
                 clamped = max(AXIS_MIN, min(AXIS_MAX, value))
@@ -528,9 +511,9 @@ class MainWindow(QtWidgets.QMainWindow):
             jump = False
 
             if self.debug:
-                loop_counter = 0
-                frame_count = 0
-                actual_fps = None
+                _loop_count = 0
+                _frame_count = 0
+                fps = None
                 debug_start_time = time.perf_counter()
 
             last_frame_time = time.perf_counter()
@@ -546,21 +529,21 @@ class MainWindow(QtWidgets.QMainWindow):
                 last_frame_time = target_end_time
 
                 if self.debug:
-                    frame_count += 1
+                    _frame_count += 1
                     if current_frame_time - debug_start_time >= 1.0:
-                        actual_fps = frame_count / (current_frame_time - debug_start_time)
-                        frame_count = 0
+                        fps = _frame_count / (current_frame_time - debug_start_time)
+                        _frame_count = 0
                         debug_start_time = current_frame_time
 
-                    loop_counter += 1
-                    if loop_counter % 500 == 0 and actual_fps:
+                    _loop_count += 1
+                    if _loop_count % 500 == 0 and fps:
                         cpu_usage = self.process.cpu_percent()
                         memory_usage = self.process.memory_info().rss / 1024 / 1024
-                        logger.debug(f'FPS: {actual_fps:.1f} | CPU: {cpu_usage:.1f}% | Memory: {memory_usage:.2f}MB')
+                        logger.debug(f'FPS: {fps:.1f} | CPU: {cpu_usage:.1f}% | Memory: {memory_usage:.2f}MB')
 
-                input.update()
+                self.input.update()
 
-                if input.is_hotkey_pressed(config['key_toggle']):
+                if self.input.is_hotkey_pressed(config['key_toggle']):
                     _flag = not enabled
                     self.toggle_enabled(_flag)
                     if config['memorize_axis_pos']:
@@ -570,7 +553,7 @@ class MainWindow(QtWidgets.QMainWindow):
                             prev_x, prev_y = stick_pos[0], stick_pos[1]
                             jump = True
 
-                if enabled and input.is_hotkey_pressed(config['key_taxi']):
+                if enabled and self.input.is_hotkey_pressed(config['key_taxi']):
                     ground_taxi = not ground_taxi
                     self.axis.Rudder = 0
                     if ground_taxi:
@@ -580,40 +563,40 @@ class MainWindow(QtWidgets.QMainWindow):
                         if config['show_hint']:
                             self.showMessage.emit(i18n.t('TaxiModeOff'), 'red', 1000)
 
-                if enabled and input.is_hotkey_pressed(config['key_center']):
+                if enabled and self.input.is_hotkey_pressed(config['key_center']):
                     prev_x, prev_y = self.center_x, self.center_y
                     jump = True
 
-                if enabled and input.is_hotkey_pressed(config['key_view_center']):
+                if enabled and self.input.is_hotkey_pressed(config['key_view_center']):
                     self.axis.ZoomView = fov(flight['Input']['camera_fov'])
                     if not freecam_on:
                         self.axis.CamX, self.axis.CamY = 0, 0
                         cam_pos[0], cam_pos[1] = self.center_x, self.center_y
 
                 if enabled and config['button_mapping'] and not freecam_on:
-                    if input.is_pressing('LMB'):
+                    if self.input.is_pressing('LMB'):
                         self.joystick.set_button(1, True)
                     else:
                         self.joystick.set_button(1, False)
-                    if input.is_pressing('RMB'):
+                    if self.input.is_pressing('RMB'):
                         self.joystick.set_button(2, True)
                     else:
                         self.joystick.set_button(2, False)
-                    if input.is_pressing('MMB'):
+                    if self.input.is_pressing('MMB'):
                         self.joystick.set_button(3, True)
                     else:
                         self.joystick.set_button(3, False)
-                    if input.is_pressing('XMB1'):
+                    if self.input.is_pressing('XMB1'):
                         self.joystick.set_button(4, True)
                     else:
                         self.joystick.set_button(4, False)
-                    if input.is_pressing('XMB2'):
+                    if self.input.is_pressing('XMB2'):
                         self.joystick.set_button(5, True)
                     else:
                         self.joystick.set_button(5, False)
 
                 if enabled:
-                    if input.is_pressed(config['key_freecam']):
+                    if self.input.is_pressed(config['key_freecam']):
                         freecam_on = True
                         stick_pos[0], stick_pos[1] = prev_x, prev_y
                         if config['freecam_auto_center']:
@@ -623,7 +606,7 @@ class MainWindow(QtWidgets.QMainWindow):
                         else:
                             prev_x, prev_y = cam_pos[0], cam_pos[1]
                             jump = True
-                    if input.is_released(config['key_freecam']):
+                    if self.input.is_released(config['key_freecam']):
                         freecam_on = False
                         cam_pos[0], cam_pos[1] = prev_x, prev_y
                         if config['freecam_auto_center']:
@@ -632,10 +615,10 @@ class MainWindow(QtWidgets.QMainWindow):
                         jump = True
 
                     if jump:
-                        input.set_mouse_position(prev_x, prev_y)
+                        self.input.set_mouse_position(prev_x, prev_y)
                         jump = False
 
-                    curr_x, curr_y = input.get_mouse_position()
+                    curr_x, curr_y = self.input.get_mouse_position()
                     delta_x = curr_x - prev_x
                     delta_y = curr_y - prev_y
 
@@ -649,7 +632,7 @@ class MainWindow(QtWidgets.QMainWindow):
                         screen_y = self.center_y + y_percent * (self.screen_height / 2)
                         prev_x, prev_y = screen_x, screen_y
 
-                        self.axis.ZoomView += wheel_step(fov(10, abs=False), input.get_wheel_delta())
+                        self.axis.ZoomView += wheel_step(fov(10, abs=False), self.input.get_wheel_delta())
                     else:
                         self.axis.Roll += delta_x * self.axis_speed * self.damping_h
                         self.axis.Pitch += delta_y * self.axis_speed * self.damping_v
@@ -664,7 +647,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 if controller:
                     controller.update(
                         self.axis,
-                        input,
+                        self.input,
                         SimpleNamespace(enabled=enabled, dt=delta_time, taxiing=ground_taxi),
                     )
 
@@ -696,7 +679,7 @@ class MainWindow(QtWidgets.QMainWindow):
                     rudder_val = map_to_percentage(self.axis.Rudder)
                     self.update_indicator(x_val, y_val, throttle_val, rudder_val)
 
-                input.reset_wheel_delta()
+                self.input.reset_wheel_delta()
 
         except KeyboardInterrupt as e:
             logger.warning(f'Keyboard interrupt: {e}')

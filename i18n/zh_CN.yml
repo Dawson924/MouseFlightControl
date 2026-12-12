@@ -1,4 +1,5 @@
 AutoConnect: 自动连接
+AwaitingData: 等待数据
 BackToModules: 返回模组列表
 ButtonMapping: 鼠标按钮映射
 CameraFov: 视场角度
@@ -50,8 +51,8 @@ RudderSpeed: 脚舵速度
 RuntimeEnv: 运行环境
 Scale: 缩放
 ScreenInfo: 屏幕信息
-SelectExtension: 选择一个插件进行配置
 Script: 脚本
+SelectExtension: 选择一个插件进行配置
 Sensitive: 鼠标灵敏度
 ShowCaptions: 展示提示
 ShowCursor: 展示光标

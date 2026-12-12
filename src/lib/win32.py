@@ -66,7 +66,7 @@ def set_process_dpi_awareness(mode):
 
 
 def get_screen_geometry(window: int, screen: QScreen):
-    from lib.log import logger
+    from loguru import logger
 
     try:
         if not screen:

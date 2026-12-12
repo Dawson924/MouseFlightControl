@@ -47,14 +47,16 @@ class JetPlaneController(Controller):
         if not state.enabled:
             return
 
-        if key.modifiers():
-            self.throttle_accumulator += state.dt
-            while self.throttle_accumulator >= self.min_interval:
-                if key.is_pressing(self.throttle_increase):
-                    axis.Throttle += self.thrust_speed
-                elif key.is_pressing(self.throttle_decrease):
-                    axis.Throttle -= self.thrust_speed
-                self.throttle_accumulator -= self.min_interval
+        if not key.modifiers():
+            return
+
+        self.throttle_accumulator += state.dt
+        while self.throttle_accumulator >= self.min_interval:
+            if key.is_pressing(self.throttle_increase):
+                axis.Throttle += self.thrust_speed
+            elif key.is_pressing(self.throttle_decrease):
+                axis.Throttle -= self.thrust_speed
+            self.throttle_accumulator -= self.min_interval
 
         if state.taxiing:
             axis.Rudder = axis.Roll
@@ -83,23 +85,25 @@ class HelicopterController(Controller):
         if not state.enabled:
             return
 
-        if key.modifiers():
-            self.collective_accumulator += state.dt
-            self.rudder_accumulator += state.dt
+        if not key.modifiers():
+            return
 
-            while self.collective_accumulator >= self.min_interval:
-                if key.is_pressing(self.collective_increase):
-                    axis.Throttle += self.thrust_speed
-                elif key.is_pressing(self.collective_decrease):
-                    axis.Throttle -= self.thrust_speed
-                self.collective_accumulator -= self.min_interval
+        self.collective_accumulator += state.dt
+        self.rudder_accumulator += state.dt
 
-            while self.rudder_accumulator >= self.min_interval:
-                if key.is_pressing(self.rudder_left):
-                    axis.Rudder -= self.rudder_speed
-                elif key.is_pressing(self.rudder_right):
-                    axis.Rudder += self.rudder_speed
-                self.rudder_accumulator -= self.min_interval
+        while self.collective_accumulator >= self.min_interval:
+            if key.is_pressing(self.collective_increase):
+                axis.Throttle += self.thrust_speed
+            elif key.is_pressing(self.collective_decrease):
+                axis.Throttle -= self.thrust_speed
+            self.collective_accumulator -= self.min_interval
+
+        while self.rudder_accumulator >= self.min_interval:
+            if key.is_pressing(self.rudder_left):
+                axis.Rudder -= self.rudder_speed
+            elif key.is_pressing(self.rudder_right):
+                axis.Rudder += self.rudder_speed
+            self.rudder_accumulator -= self.min_interval
 
         if key.is_pressed(self.rudder_center):
             axis.Rudder = 0
@@ -129,23 +133,25 @@ class PistonPlaneController(Controller):
         if not state.enabled:
             return
 
-        if key.modifiers():
-            self.throttle_accumulator += state.dt
-            self.rudder_accumulator += state.dt
+        if not key.modifiers():
+            return
 
-            while self.throttle_accumulator >= self.min_interval:
-                if key.is_pressing(self.throttle_increase):
-                    axis.Throttle += self.thrust_speed
-                elif key.is_pressing(self.throttle_decrease):
-                    axis.Throttle -= self.thrust_speed
-                self.throttle_accumulator -= self.min_interval
+        self.throttle_accumulator += state.dt
+        self.rudder_accumulator += state.dt
 
-            while self.rudder_accumulator >= self.min_interval:
-                if key.is_pressing(self.rudder_left):
-                    axis.Rudder -= self.rudder_speed
-                elif key.is_pressing(self.rudder_right):
-                    axis.Rudder += self.rudder_speed
-                self.rudder_accumulator -= self.min_interval
+        while self.throttle_accumulator >= self.min_interval:
+            if key.is_pressing(self.throttle_increase):
+                axis.Throttle += self.thrust_speed
+            elif key.is_pressing(self.throttle_decrease):
+                axis.Throttle -= self.thrust_speed
+            self.throttle_accumulator -= self.min_interval
+
+        while self.rudder_accumulator >= self.min_interval:
+            if key.is_pressing(self.rudder_left):
+                axis.Rudder -= self.rudder_speed
+            elif key.is_pressing(self.rudder_right):
+                axis.Rudder += self.rudder_speed
+            self.rudder_accumulator -= self.min_interval
 
         if key.is_pressed(self.rudder_center):
             axis.Rudder = 0
