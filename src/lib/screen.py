@@ -24,9 +24,6 @@ class ScreenGeometry:
             self.center_y = 540
             self.scale = 1.0
 
-    def px(self, pt: int) -> int:
-        return int(pt * self.scale)
-
     def axis_to_screen(self, axis_x: float, axis_y: float) -> Tuple[float, float]:
         x_percent = axis_x / AXIS_MAX
         y_percent = axis_y / AXIS_MAX

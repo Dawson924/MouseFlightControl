@@ -14,6 +14,7 @@ from common.axis import JOYSTICK_AXES, ControlAxis
 from data.flight import FlightData
 from type.filter import Filter
 from ui.widgets import Button, ComboBox, Slider
+from ui.window_style import WindowStyle
 
 
 class JoyAxisChart(QWidget):
@@ -142,11 +143,13 @@ class JoyAxisChart(QWidget):
             painter.drawEllipse(curve_points[-1], 3, 3)
 
 
-class JoyAxisWindow(QMainWindow):
+class JoyAxisWindow(QMainWindow, WindowStyle):
     def __init__(self, axis: ControlAxis, flightdata: FlightData, parent=None):
         super().__init__(parent)
         self.setWindowTitle(f'Configure - {axis} Axis')
         self.setFixedSize(750, 465)
+        self.install()
+        self.resize_for_scale()
         self.axis = axis
         self.flightdata = flightdata
         self.filter = flightdata.get_filter(axis)

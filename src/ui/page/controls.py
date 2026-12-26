@@ -10,6 +10,7 @@ import i18n
 from data.config import Config
 from ui.factory import WidgetFactory
 from ui.page import AbstractPage
+from ui.style import apply_qss
 from ui.widgets import SpinBox
 
 
@@ -54,7 +55,7 @@ class ControlsPage(AbstractPage):
         self.ui_elements.update({'mouse_speed': [int]})
 
         self.mouse_speed_status_label = QLabel('5')
-        self.mouse_speed_status_label.setStyleSheet('color: #505050; font-size: 9pt; min-width: 30px;')
+        apply_qss(self.mouse_speed_status_label, 'color: #505050; font-size: 9pt; min-width: 30px;')
         sensitivity_layout.addWidget(self.mouse_speed_status_label)
 
         self.controlsLayout.addLayout(sensitivity_layout)

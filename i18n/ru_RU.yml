@@ -75,5 +75,6 @@ ThrustSpeed: Скорость дросселя
 Title: Mouse Flight %{version}
 ToggleEnabled: Переключить управление
 TunePage: ОСИ
+UiScale: Масштаб интерфейса
 VersionInfo: Версия
 ViewCenter: Центр вида

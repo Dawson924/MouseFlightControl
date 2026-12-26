@@ -2,8 +2,10 @@ from PySide2.QtCore import QPointF, Qt, QTimer
 from PySide2.QtGui import QBrush, QColor, QPainter, QPen, QPolygonF
 from PySide2.QtWidgets import QApplication, QWidget
 
+from lib.uiscale import ui_scale
 
-class IndicatorWindow(QWidget):
+
+class JoyDisplay(QWidget):
     def __init__(self):
         super().__init__()
 
@@ -13,12 +15,16 @@ class IndicatorWindow(QWidget):
         self._bg_color = bg_color
         self._line_color = line_color
         self._square_size = square_size
-        self._scale = scale
+        self._base_scale = scale
         self.init_window()
         self.init_state()
         self.init_geometry()
         self.init_colors()
         self.init_timer()
+
+        if not getattr(self, '_scale_connected', False):
+            ui_scale.changed.connect(self._on_scale_changed)
+            self._scale_connected = True
 
     def init_window(self):
         self.setWindowFlags(
@@ -45,7 +51,10 @@ class IndicatorWindow(QWidget):
     def init_geometry(self):
         self.screen_rect = QApplication.primaryScreen().geometry()
         self.setGeometry(self.screen_rect)
-        self.square_size = self._square_size * self._scale
+        self._apply_scale()
+
+    def _apply_scale(self):
+        self.square_size = self._square_size * self._base_scale * ui_scale.factor
         if self._x < 0:
             self.square_x = self.screen_rect.width() - self.square_size - abs(self._x)
         else:
@@ -55,6 +64,10 @@ class IndicatorWindow(QWidget):
         else:
             self.square_y = self._y
         self.update_line_widths()
+
+    def _on_scale_changed(self, percent):
+        self._apply_scale()
+        self.update()
 
     def init_colors(self):
         self._background_color = QColor(*self._bg_color)

@@ -12,11 +12,11 @@ class Plugin(Extension):
     def __init__(self):
         self._config = {}
         self._runtime = None
-        self._indicator = None
+        self._display = None
 
     def setup(self, runtime) -> None:
         self._runtime = runtime
-        self._indicator = runtime.indicator
+        self._display = runtime.display
         self._config = runtime.load_settings(self.id)
         if not self._config:
             self._config = self.get_default_config()
@@ -24,7 +24,7 @@ class Plugin(Extension):
         self.apply_indicator()
 
     def apply_indicator(self) -> None:
-        if not self._indicator:
+        if not self._display:
             return
 
         x = self._config.get('indicator_x')
@@ -34,7 +34,7 @@ class Plugin(Extension):
         square_size = self._config.get('indicator_size')
         scale = 1.0
 
-        self._indicator.setup(
+        self._display.setup(
             x,
             y,
             bg_color,
@@ -42,5 +42,5 @@ class Plugin(Extension):
             square_size,
             scale,
         )
-        self._indicator.set_position(x, y)
-        self._indicator.set_size(square_size)
+        self._display.set_position(x, y)
+        self._display.set_size(square_size)

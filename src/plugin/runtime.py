@@ -33,8 +33,8 @@ class RuntimeContext:
         return self.registry.get('input')
 
     @property
-    def indicator(self):
-        return self.registry.get('indicator')
+    def display(self):
+        return self.registry.get('display')
 
     @property
     def main_window(self):

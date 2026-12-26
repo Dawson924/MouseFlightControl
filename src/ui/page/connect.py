@@ -1,10 +1,21 @@
+"""The Connect page: simulator/module selection and per-module flight options.
+
+UI widgets (:class:`~ui.page.connect_widgets.ImagePixmap`,
+:class:`~ui.page.connect_widgets.ImageCard`) and static data
+(:mod:`ui.page.connect_data`) live in sibling modules, so this class focuses on
+the page's behaviour.
+
+Naming convention: methods with a leading underscore are internal helpers; the
+only public API (called from ``MainWindow`` / the page framework) is
+``retranslate_ui``, ``update_ui`` and ``set_flight_data``.
+"""
+
 import os
 
 from loguru import logger
-from PySide2.QtCore import QSize, Qt, QTimer, Signal
-from PySide2.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPixmap
+from PySide2.QtCore import Qt, QTimer
+from PySide2.QtGui import QPixmap
 from PySide2.QtWidgets import (
-    QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -27,206 +38,19 @@ from lib.data import registry
 from lib.event import events
 from plugin import extension_loader
 from ui.factory import WidgetFactory
+from ui.page.abstract import AbstractPage
+from ui.page.connect_data import (
+    HELICOPTER_INPUTS,
+    JET_PLANE_INPUTS,
+    MODULE_CONFIG_FIELDS,
+    PISTON_PLANE_INPUTS,
+    SIM_APPS,
+    group_modules,
+)
+from ui.page.connect_style import connect_style
+from ui.page.connect_widgets import ImageCard, ImagePixmap
+from ui.style import apply_layout
 from ui.widgets import ComboBox
-
-from . import AbstractPage
-
-
-class ImagePixmap(QLabel):
-    def __init__(self, parent=None, radius=4, opacity=1, gradient=0):
-        super().__init__(parent)
-        self.setAlignment(Qt.AlignCenter)
-        self._pixmap = QPixmap()
-        self._radius = radius
-        self._opacity = opacity
-        self._alpha = gradient
-
-    def setPixmap(self, pixmap):
-        self._pixmap = pixmap
-        self.update()
-
-    def setGradientAlpha(self, alpha):
-        self._alpha = alpha
-        self.update()
-
-    def paintEvent(self, event):
-        if self._pixmap.isNull():
-            super().paintEvent(event)
-            return
-
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.SmoothPixmapTransform)
-        painter.setRenderHint(QPainter.Antialiasing)
-
-        rect = self.contentsRect()
-
-        scaled_pixmap = self._pixmap.scaled(rect.size(), Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
-
-        x = (rect.width() - scaled_pixmap.width()) // 2
-        y = (rect.height() - scaled_pixmap.height()) // 2
-
-        path = QPainterPath()
-        path.addRoundedRect(rect, self._radius, self._radius)
-        painter.setClipPath(path)
-
-        painter.drawPixmap(x, y, scaled_pixmap)
-
-        # Background overlay
-        overlay_path = QPainterPath()
-        overlay_path.addRoundedRect(rect, self._radius, self._radius)
-        painter.fillPath(overlay_path, QColor(0, 0, 0, 255 * (1 - self._opacity)))
-
-        # Background gradient
-        gradient = QLinearGradient(0, 0, 0, rect.height())
-        gradient.setColorAt(0, QColor(0, 0, 0, 0))
-        gradient.setColorAt(1, QColor(0, 0, 0, self._alpha))
-        painter.fillPath(overlay_path, gradient)
-
-
-class ImageCard(QFrame):
-    clicked = Signal(str)
-
-    def __init__(self, id, text, parent=None):
-        super().__init__(parent)
-        self.id = id
-        self.text = text
-
-        self.setStyleSheet("""
-            ImageCard {
-                background-color: #f8f9fa;
-            }
-            ImageCard:hover {
-                background-color: #eef2f7;
-            }
-        """)
-
-        self.setMinimumHeight(130)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-
-        self.image_container = QWidget(self)
-        self.image_container.setMinimumHeight(130)
-        self.image_container.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        container_layout = QVBoxLayout(self.image_container)
-        container_layout.setContentsMargins(0, 0, 0, 0)
-
-        self.bg_image_label = ImagePixmap(self.image_container, radius=8, opacity=1, gradient=100)
-        self.bg_image_label.setObjectName('bgImageLabel')
-        self.bg_image_label.setMinimumHeight(130)
-        container_layout.addWidget(self.bg_image_label)
-
-        self.name_label = QLabel(text, self.image_container)
-        self.name_label.setObjectName('nameLabel')
-        self.name_label.setAlignment(Qt.AlignLeft | Qt.AlignBottom)
-
-        layout.addWidget(self.image_container)
-
-        self.setCursor(Qt.PointingHandCursor)
-
-        self._has_image = False
-        self._current_alpha = 100
-        self._target_alpha = 150
-        self._transition_timer = QTimer(self)
-        self._transition_timer.setInterval(16)
-        self._transition_timer.timeout.connect(self._on_transition_tick)
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        w = self.image_container.width()
-        h = self.name_label.sizeHint().height()
-        container_h = self.image_container.height()
-        self.name_label.setGeometry(0, container_h - h, w, h)
-
-    def _start_transition(self, target_alpha):
-        self._target_alpha = target_alpha
-        if not self._transition_timer.isActive():
-            self._transition_timer.start()
-
-    def _on_transition_tick(self):
-        step = 8
-        if self._current_alpha < self._target_alpha:
-            self._current_alpha = min(self._current_alpha + step, self._target_alpha)
-        elif self._current_alpha > self._target_alpha:
-            self._current_alpha = max(self._current_alpha - step, self._target_alpha)
-        self.bg_image_label.setGradientAlpha(self._current_alpha)
-        if self._current_alpha == self._target_alpha:
-            self._transition_timer.stop()
-
-    def enterEvent(self, event):
-        if self._has_image:
-            self._start_transition(150)
-        super().enterEvent(event)
-
-    def leaveEvent(self, event):
-        if self._has_image:
-            self._start_transition(100)
-        super().leaveEvent(event)
-
-    def mousePressEvent(self, event):
-        if event.button() == Qt.LeftButton:
-            self.clicked.emit(self.id)
-        super().mousePressEvent(event)
-
-    def set_background_image(self, image_path):
-        pixmap = QPixmap(image_path)
-        if not pixmap.isNull():
-            scaled_pixmap = pixmap.scaled(QSize(200, 260), Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
-            self.bg_image_label.setPixmap(scaled_pixmap)
-
-            self._has_image = True
-        else:
-            self._has_image = False
-            self.bg_image_label.setStyleSheet("""
-                ImageCard #bgImageLabel {
-                    background-color: #121212;
-                    border-radius: 8px;
-                }
-            """)
-
-        self.name_label.setStyleSheet("""
-            ImageCard #nameLabel {
-                font-size: 14px;
-                font-weight: 500;
-                color: #d0d0d0;
-                background-color: transparent;
-                padding: 18px 8px 6px 8px;
-            }
-        """)
-
-
-SIM_APPS = {
-    Simulator.DCS: {'name': Simulator.DCS.full_name, 'image_path': 'assets/Default.jpg'},
-    Simulator.FS2020: {'name': Simulator.FS2020.full_name, 'image_path': 'assets/Default.jpg'},
-}
-
-
-JET_PLANE_INPUTS = ['camera_fov', 'thrust_speed', 'throttle_increase', 'throttle_decrease']
-
-HELICOPTER_INPUTS = [
-    'camera_fov',
-    'thrust_speed',
-    'rudder_speed',
-    'collective_increase',
-    'collective_decrease',
-    'rudder_left',
-    'rudder_right',
-    'rudder_center',
-    'collective_minimum',
-    'collective_maximum',
-]
-
-PISTON_PLANE_INPUTS = [
-    'camera_fov',
-    'thrust_speed',
-    'throttle_increase',
-    'throttle_decrease',
-    'rudder_left',
-    'rudder_right',
-]
-
-MODULE_CONFIG_FIELDS = set(JET_PLANE_INPUTS) | set(HELICOPTER_INPUTS) | set(PISTON_PLANE_INPUTS)
 
 
 class ConnectPage(AbstractPage):
@@ -248,228 +72,105 @@ class ConnectPage(AbstractPage):
         self.msg_box = registry.get('message_box')
 
         self.timer = QTimer(self)
-        self.timer.timeout.connect(self.update_connect)
+        self.timer.timeout.connect(self._update_connect)
         self.timer.start(300)
 
         self.pageLayout = self.page_layout
-        self.pageLayout.setSpacing(10)
-        self.pageLayout.setContentsMargins(0, 0, 0, 0)
+        apply_layout(self.pageLayout, spacing=connect_style.page_spacing)
 
         # SIMULATOR DROPDOWN
         self.headerLayout = QHBoxLayout()
-        self.headerLayout.setSpacing(8)
+        apply_layout(self.headerLayout, spacing=connect_style.header_spacing)
         self.simulatorLabel = QLabel()
-        self.simulatorLabel.setStyleSheet("""
-            QLabel {
-                font-size: 14px;
-                font-weight: 600;
-            }
-        """)
+        connect_style.apply(self.simulatorLabel, 'simulator_label')
         self.headerLayout.addWidget(self.simulatorLabel)
-        self.simulatorDropdown = ComboBox()
-        self.simulatorDropdown.currentIndexChanged.connect(self.simulator_changed)
+        self.simulatorDropdown = ComboBox(max_width=150)
+        self.simulatorDropdown.currentIndexChanged.connect(self._on_simulator_changed)
         self.headerLayout.addWidget(self.simulatorDropdown)
         self.pageLayout.addLayout(self.headerLayout)
 
         # MODULE LIST PANEL
         self.module_list = QScrollArea(self)
         self.module_list.setWidgetResizable(True)
-        self.module_list.setStyleSheet("""
-            QScrollArea {
-                border: none;
-                background-color: transparent;
-            }
-            QScrollBar:vertical {
-                background-color: transparent;
-                width: 6px;
-                margin: 0px 0px 0px 0px;
-            }
-            QScrollBar::handle:vertical {
-                background-color: #c0c4cc;
-                border-radius: 3px;
-                min-height: 20px;
-            }
-            QScrollBar::handle:vertical:hover {
-                background-color: #909399;
-            }
-            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
-                height: 0px;
-            }
-            QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
-                background-color: transparent;
-            }
-        """)
+        connect_style.apply(self.module_list, 'module_list')
 
         self.list_container = QWidget()
         self.list_layout = QVBoxLayout(self.list_container)
-        self.list_layout.setSpacing(8)
-        self.list_layout.setContentsMargins(0, 0, 4, 0)
+        apply_layout(self.list_layout, spacing=connect_style.list_spacing, margins=connect_style.list_margins)
         self.list_layout.setAlignment(Qt.AlignTop)
 
         # MODULE CONFIGURATION PANEL
         self.module_panel = QWidget()
         self.module_panel_layout = QVBoxLayout(self.module_panel)
-        self.module_panel_layout.setContentsMargins(0, 0, 4, 0)
+        apply_layout(self.module_panel_layout, spacing=connect_style.panel_spacing, margins=connect_style.panel_margins)
         self.module_panel_layout.setAlignment(Qt.AlignTop)
-        self.module_panel_layout.setSpacing(8)
 
         image_section = QWidget()
         image_layout = QGridLayout(image_section)
-        image_layout.setContentsMargins(0, 0, 0, 0)
-        image_layout.setSpacing(0)
+        apply_layout(image_layout, spacing=connect_style.image_spacing, margins=connect_style.image_margins)
 
         self.image_label = ImagePixmap(radius=8, opacity=0.8)
-        self.image_label.setMinimumHeight(80)
-        self.image_label.setMaximumHeight(120)
+        connect_style.apply(self.image_label, 'image_label')
         image_layout.addWidget(self.image_label, 0, 0)
 
         self.title_container = QWidget()
-        self.title_container.setStyleSheet("""
-            QWidget {
-                background-color: transparent;
-            }
-        """)
-        self.title_container.setFixedHeight(50)
+        self.title_container.setObjectName('titleContainer')
+        connect_style.apply(self.title_container, 'title_container')
         self.title_layout = QVBoxLayout(self.title_container)
-        self.title_layout.setContentsMargins(8, 6, 6, 6)
-        self.title_layout.setSpacing(0)
+        apply_layout(self.title_layout, spacing=connect_style.title_spacing, margins=connect_style.title_margins)
 
         self.sim_label = QLabel()
-        self.sim_label.setStyleSheet("""
-            QLabel {
-                font-size: 14px;
-                font-weight: 600;
-                color: #ffffff;
-                background: transparent;
-            }
-        """)
+        connect_style.apply(self.sim_label, 'sim_label')
         self.title_layout.addWidget(self.sim_label)
 
         self.module_label = QLabel()
-        self.module_label.setStyleSheet("""
-            QLabel {
-                font-size: 10px;
-                font-weight: 500;
-                color: #d4d4d4;
-                background: transparent;
-            }
-        """)
+        connect_style.apply(self.module_label, 'module_label')
         self.title_layout.addWidget(self.module_label)
 
         image_layout.addWidget(self.title_container, 0, 0, Qt.AlignTop | Qt.AlignLeft)
 
         flight_panel = QWidget()
         flight_panel.setObjectName('flightPanel')
-        flight_panel.setStyleSheet("""
-            #flightPanel {
-                border: 1px solid #e9ecef;
-                border-radius: 8px;
-            }
-            QWidget {
-                background-color: #f8f9fa;
-            }
-        """)
+        connect_style.apply(flight_panel, 'flight_panel')
         self.flight_layout = QVBoxLayout(flight_panel)
-        self.flight_layout.setContentsMargins(10, 10, 10, 10)
+        apply_layout(self.flight_layout, margins=connect_style.flight_margins)
 
         self.returnLabel = QLabel()
         self.returnLabel.setText(i18n.t('BackToModules'))
         self.returnLabel.setObjectName('returnLabel')
         self.returnLabel.setAlignment(Qt.AlignCenter)
-        self.returnLabel.setStyleSheet("""
-            #returnLabel {
-                font-size: 11px;
-                font-weight: 400;
-                color: dimgray;
-                background-color: transparent;
-                border-radius: 4px;
-                padding: 6px 8px;
-            }
-            #returnLabel:hover {
-                background-color: #e0e0e0;
-            }
-        """)
+        connect_style.apply(self.returnLabel, 'return_label')
         size_policy = self.returnLabel.sizePolicy()
         size_policy.setHorizontalPolicy(QSizePolicy.Minimum)
         self.returnLabel.setSizePolicy(size_policy)
         self.returnLabel.adjustSize()
         self.returnLabel.setCursor(Qt.PointingHandCursor)
-        self.returnLabel.mousePressEvent = self.label_clicked
+        self.returnLabel.mousePressEvent = self._label_clicked
 
         self.save_button = QPushButton(i18n.t('SaveChanges'))
         self.save_button.setObjectName('saveButton')
         self.save_button.setCursor(Qt.PointingHandCursor)
         self.save_button.setFlat(True)
-        self.save_button.setStyleSheet("""
-            #saveButton {
-                font-size: 11px;
-                font-weight: 400;
-                color: dimgray;
-                background-color: transparent;
-                border: none;
-                padding: 4px 12px;
-            }
-            #saveButton:hover {
-                color: #409EFF;
-                background-color: #e0e0e0;
-                border-radius: 4px;
-            }
-            #saveButton:pressed {
-                color: #357abd;
-            }
-        """)
-        self.save_button.clicked.connect(self.save_changes)
+        connect_style.apply(self.save_button, 'save_button')
+        self.save_button.clicked.connect(self._save_changes)
         self.save_button.hide()
         self.flight_layout.addWidget(self.save_button, 0, Qt.AlignHCenter)
 
         self.page_navigation = QWidget()
-        self.page_navigation.setStyleSheet('background-color: transparent;')
+        connect_style.apply(self.page_navigation, 'page_navigation')
         nav_layout = QHBoxLayout(self.page_navigation)
-        nav_layout.setContentsMargins(0, 0, 0, 0)
-        nav_layout.setSpacing(10)
+        apply_layout(nav_layout, spacing=connect_style.nav_spacing, margins=connect_style.nav_margins)
         self.prev_button = QLabel('<')
         self.prev_button.setAlignment(Qt.AlignCenter)
-        self.prev_button.setStyleSheet("""
-            QLabel {
-                font-size: 14px;
-                font-weight: 600;
-                color: #606266;
-                min-width: 24px;
-                padding: 4px 8px;
-            }
-            QLabel:hover {
-                color: #409EFF;
-                background-color: #e0e0e0;
-                border-radius: 4px;
-            }
-        """)
+        connect_style.apply(self.prev_button, 'page_button')
         self.prev_button.setCursor(Qt.PointingHandCursor)
         self.prev_button.mousePressEvent = self._prev_page
         self.page_label = QLabel('1')
         self.page_label.setAlignment(Qt.AlignCenter)
-        self.page_label.setStyleSheet("""
-            QLabel {
-                font-size: 12px;
-                color: #606266;
-                min-width: 30px;
-            }
-        """)
+        connect_style.apply(self.page_label, 'page_label')
         self.next_button = QLabel('>')
         self.next_button.setAlignment(Qt.AlignCenter)
-        self.next_button.setStyleSheet("""
-            QLabel {
-                font-size: 14px;
-                font-weight: 600;
-                color: #606266;
-                min-width: 24px;
-                padding: 4px 8px;
-            }
-            QLabel:hover {
-                color: #409EFF;
-                background-color: #e0e0e0;
-                border-radius: 4px;
-            }
-        """)
+        connect_style.apply(self.next_button, 'page_button')
         self.next_button.setCursor(Qt.PointingHandCursor)
         self.next_button.mousePressEvent = self._next_page
         nav_layout.addStretch()
@@ -491,54 +192,39 @@ class ConnectPage(AbstractPage):
 
         self._module_list = {}
 
-        self.init()
-        self.init_connect()
-        self.init_ui()
+        self._init()
+        self._init_connect()
+        self._init_ui()
         self.retranslate_ui()
 
+    # ------------------------------------------------------------------ setup
+
     def _create_module_cards(self, simulator):
-        grouped_modules = {}
-
-        for mod_id, module in self.modules.items():
-            if module['platform'] != simulator:
-                continue
-
-            image_path = module['image_path']
-            name = module['name']
-            key = (image_path, name)
-
-            if key not in grouped_modules:
-                grouped_modules[key] = {'ids': [], 'module': module}
-            grouped_modules[key]['ids'].append(mod_id)
-
-        for (image_path, name), data in grouped_modules.items():
+        for (image_path, name), data in group_modules(self.modules, simulator).items():
             ids = data['ids']
-            module = data['module']
 
             display_name = f'{name} ({len(ids)})' if len(ids) > 1 else name
             primary_id = ids[0]
 
             if primary_id not in self._module_list:
                 card = ImageCard(primary_id, display_name)
-                card.clicked.connect(lambda key=primary_id: self.module_clicked(key))
+                card.clicked.connect(lambda key=primary_id: self._on_module_clicked(key))
                 self._module_list[primary_id] = card
                 self.list_layout.addWidget(card)
                 card._image_path = image_path
                 card.set_background_image(image_path)
                 card._model_ids = ids
-            else:
-                card = self._module_list[primary_id]
 
-    def init(self):
+    def _init(self):
+        """Resolve the current simulator from config/flight data."""
         self.model = self.flight['Connect']['model']
         self.simulator = None
 
-        # Determine the simulator based on the model if not explicitly set
         _sim = self.flight['Connect'].get('simulator')
         if _sim:
             self.simulator = Simulator(_sim)
         elif self.model:
-            self.simulator = self.get_platform(self.model)
+            self.simulator = self._get_platform(self.model)
         else:
             self.simulator = Simulator.DCS
 
@@ -547,7 +233,8 @@ class ConnectPage(AbstractPage):
         for _sim in SIM_APPS.keys():
             self._create_module_cards(_sim)
 
-    def init_connect(self):
+    def _init_connect(self):
+        """Create and connect the simulator-specific FlightConnect client."""
         try:
             logger.info('Initializing FlightConnect connection...')
 
@@ -569,16 +256,16 @@ class ConnectPage(AbstractPage):
         except Exception as e:
             logger.exception(str(e))
 
-    def init_ui(self):
-        self.ui_simulators()
+    def _init_ui(self):
+        self._ui_simulators()
 
         if self.config['auto_connect'] and self.model:
             self._set_model(None)
 
-        self.ui_modules(self.simulator)
+        self._ui_modules(self.simulator)
         self.update_ui()
 
-    def ui_simulators(self):
+    def _ui_simulators(self):
         self.simulatorDropdown.blockSignals(True)
         self.simulatorDropdown.clear()
         _sims = [(simid, detail['name']) for simid, detail in SIM_APPS.items()]
@@ -586,25 +273,10 @@ class ConnectPage(AbstractPage):
             self.simulatorDropdown.addItem(name, simid)
         self.simulatorDropdown.blockSignals(False)
 
-    def ui_modules(self, simulator):
-        grouped_modules = {}
-
-        for mod_id, module in self.modules.items():
-            if module['platform'] != simulator:
-                continue
-
-            image_path = module['image_path']
-            name = module['name']
-            key = (image_path, name)
-
-            if key not in grouped_modules:
-                grouped_modules[key] = {'ids': [], 'module': module}
-            grouped_modules[key]['ids'].append(mod_id)
-
+    def _ui_modules(self, simulator):
         visible_ids = set()
-        for (image_path, name), data in grouped_modules.items():
+        for (image_path, name), data in group_modules(self.modules, simulator).items():
             ids = data['ids']
-            module = data['module']
 
             display_name = f'{name} ({len(ids)})' if len(ids) > 1 else name
             primary_id = ids[0]
@@ -617,12 +289,11 @@ class ConnectPage(AbstractPage):
                 card.name_label.setText(display_name)
 
         for card_id, card in self._module_list.items():
-            module = self.modules.get(card_id)
             card.setVisible(card_id in visible_ids)
 
         self.simulator = simulator
 
-    def check_dependencies(self):
+    def _check_dependencies(self):
         simulator = self.simulator
 
         if simulator is None:
@@ -662,6 +333,8 @@ class ConnectPage(AbstractPage):
         elif result == QMessageBox.No:
             self.config['auto_connect'] = False
 
+    # ------------------------------------------------------------- model state
+
     def _set_model(self, mod_id=None):
         if not mod_id:
             self.flight['Connect']['model'] = ''
@@ -686,27 +359,10 @@ class ConnectPage(AbstractPage):
 
         logger.debug(f'MODEL: {mod_id}')
 
-    def _set_model_label(self, text, large=False):
-        if large:
-            self.module_label.setText(text)
-            self.module_label.setStyleSheet("""
-                QLabel {
-                    font-size: 12px;
-                    font-weight: 500;
-                    color: #d4d4d4;
-                    background: transparent;
-                }
-            """)
-        else:
-            self.module_label.setText(text)
-            self.module_label.setStyleSheet("""
-                QLabel {
-                    font-size: 10px;
-                    font-weight: 500;
-                    color: #d4d4d4;
-                    background: transparent;
-                }
-            """)
+    def _set_model_label(self, text):
+        self.module_label.setText(text)
+        self.module_label.style().unpolish(self.module_label)
+        self.module_label.style().polish(self.module_label)
 
     def _set_model_image(self, image_path):
         if not image_path or not os.path.exists(image_path):
@@ -725,13 +381,6 @@ class ConnectPage(AbstractPage):
             pixmap = QPixmap(image_path)
             if pixmap.isNull():
                 self.image_label.setPixmap(None)
-                self.image_label.setStyleSheet("""
-                    ImageLabel {
-                        background-color: #f8f9fa;
-                        border-top-left-radius: 8px;
-                        border-top-right-radius: 8px;
-                    }
-                """)
                 return
 
             width = self.image_label.width()
@@ -753,7 +402,7 @@ class ConnectPage(AbstractPage):
             self.sim_label.setText(SIM_APPS[self.simulator]['name'])
 
         if connecting:
-            self.toggle_panel(True)
+            self._toggle_panel(True)
             self._set_model_label(i18n.t('AwaitingData') + '. . .')
             self._set_model_image(None)
             self._render_options(0)
@@ -763,12 +412,14 @@ class ConnectPage(AbstractPage):
         module = self.modules.get(mod_id)
         if module:
             display_name = module['name'] if not module['is_grouped'] else mod_id
-            self._set_model_label(display_name, True)
+            self._set_model_label(display_name)
             image_path = module.get('image_path')
             self._set_model_image(image_path)
-            self.toggle_panel(True)
+            self._toggle_panel(True)
         else:
-            self.toggle_panel(False)
+            self._toggle_panel(False)
+
+    # --------------------------------------------------------- option rendering
 
     def _render_options(self, mode):
         self._current_page = 1
@@ -782,13 +433,7 @@ class ConnectPage(AbstractPage):
                 'NO MODULE SELECTED' if not self.config['auto_connect'] else i18n.t('AwaitingData') + '. . .'
             )
             label.setAlignment(Qt.AlignCenter)
-            label.setStyleSheet("""
-                QLabel {
-                    font-size: 11px;
-                    font-weight: 400;
-                    color: #888888;
-                }
-            """)
+            connect_style.apply(label, 'empty_options')
             self.flight_layout.insertWidget(0, label)
             return
 
@@ -935,6 +580,8 @@ class ConnectPage(AbstractPage):
         self._update_save_button()
         events.emit('model_changed', mod_id)
 
+    # ------------------------------------------------------- save / dirty state
+
     def set_flight_data(self, key, value):
         super().set_flight_data(key, value)
         if key in MODULE_CONFIG_FIELDS:
@@ -952,7 +599,7 @@ class ConnectPage(AbstractPage):
     def _update_save_button(self):
         self.save_button.setVisible(bool(self.model) and self._has_unsaved_changes())
 
-    def save_changes(self):
+    def _save_changes(self):
         module = self.modules.get(self.model)
         if not module:
             return
@@ -974,7 +621,9 @@ class ConnectPage(AbstractPage):
             self._update_save_button()
             logger.info(f'Saved module configuration for {self.model}')
 
-    def toggle_panel(self, visible: bool = True):
+    # ------------------------------------------------------------ event handling
+
+    def _toggle_panel(self, visible: bool = True):
         if visible:
             self.simulatorLabel.hide()
             self.simulatorDropdown.hide()
@@ -986,7 +635,8 @@ class ConnectPage(AbstractPage):
             self.module_list.show()
             self.module_panel.hide()
 
-    def update_connect(self):
+    def _update_connect(self):
+        """Poll the FlightConnect client and react to model changes."""
         if not self.config['auto_connect'] or self.connector is None:
             return
 
@@ -1011,7 +661,7 @@ class ConnectPage(AbstractPage):
         elif data.model != self.model:
             logger.debug(f'FLIGHTCONNECT: {data.model} received from {self.simulator}')
             self._set_module(data.model)
-            self.toggle_panel(True)
+            self._toggle_panel(True)
 
             module = self.modules.get(data.model)
             if module:
@@ -1024,30 +674,32 @@ class ConnectPage(AbstractPage):
         self._no_data = False
         self._in_spectator = False
 
-    def simulator_changed(self):
+    def _on_simulator_changed(self):
         simulator = self.simulatorDropdown.currentData()
         if simulator is not None:
             self.simulator = simulator
             self.flight['Connect']['simulator'] = simulator
             extension_loader.emit_event('simulator_changed', simulator)
-            self.init_connect()
-            self.ui_modules(simulator)
-            self.toggle_panel(False)
+            self._init_connect()
+            self._ui_modules(simulator)
+            self._toggle_panel(False)
 
         logger.debug(f'SIMULATOR: {simulator}')
 
-    def module_clicked(self, mod_id):
+    def _on_module_clicked(self, mod_id):
         self._set_module(mod_id)
         self.update_ui()
 
-    def label_clicked(self, _):
+    def _label_clicked(self, _):
         self.config['auto_connect'] = False
         self._no_data = False
         self._set_module(None)
 
-    def get_platform(self, module_id) -> Simulator:
+    def _get_platform(self, module_id) -> Simulator:
         module = self.modules.get(module_id)
         return module['platform'] if module else None
+
+    # ------------------------------------------------------------------ public
 
     def update_ui(self):
         model = self.model
@@ -1056,12 +708,12 @@ class ConnectPage(AbstractPage):
         if self.config['auto_connect']:
             self._no_data = False
             self._in_spectator = False
-            self.toggle_panel(True)
-            self.check_dependencies()
+            self._toggle_panel(True)
+            self._check_dependencies()
 
         elif model:
             if not simulator:
-                simulator = self.get_platform(model)
+                simulator = self._get_platform(model)
 
             self._set_module_content(model)
             module = self.modules.get(model)
@@ -1073,7 +725,7 @@ class ConnectPage(AbstractPage):
             self.update_states()
 
         else:
-            self.toggle_panel(False)
+            self._toggle_panel(False)
 
         self.simulatorDropdown.blockSignals(True)
         if simulator:

@@ -22,6 +22,7 @@ class Config(YamlStorage):
             'button_mapping': {'type': bool, 'default': True, 'widget': 'CheckBox', 'i18n': 'ButtonMapping'},
             'memorize_axis_pos': {'type': bool, 'default': True, 'widget': 'CheckBox', 'i18n': 'MemorizeAxisPos'},
             'freecam_auto_center': {'type': bool, 'default': False, 'widget': 'CheckBox', 'i18n': 'FreecamAutoCenter'},
+            'ui_scale': {'type': int, 'min': 50, 'max': 500, 'default': 100, 'i18n': 'UiScale'},
         },
         'Window': {
             'width': {'type': int, 'default': 0},

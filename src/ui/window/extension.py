@@ -21,28 +21,30 @@ from PySide2.QtWidgets import (
 import i18n
 from plugin import extension_loader
 from plugin.runtime import Extension
+from ui.style import apply_qss
+from ui.window_style import WindowStyle
 
 
 class ExtensionItem(QWidget):
     def __init__(self, extension: Extension, parent=None):
         super().__init__(parent)
         self.extension = extension
-        self.setStyleSheet('background-color: transparent;')
+        apply_qss(self, 'background-color: transparent;')
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(5, 5, 5, 5)
         layout.setSpacing(2)
 
         name_label = QLabel(extension.name)
-        name_label.setStyleSheet('font-weight: bold; font-size: 10pt; background-color: transparent;')
+        apply_qss(name_label, 'font-weight: bold; font-size: 10pt; background-color: transparent;')
         layout.addWidget(name_label)
 
         id_label = QLabel(f'ID: {extension.id}')
-        id_label.setStyleSheet('color: #505050; font-size: 8pt; background-color: transparent;')
+        apply_qss(id_label, 'color: #505050; font-size: 8pt; background-color: transparent;')
         layout.addWidget(id_label)
 
         version_label = QLabel(f'v{extension.version}')
-        version_label.setStyleSheet('color: #707070; font-size: 8pt; background-color: transparent;')
+        apply_qss(version_label, 'color: #707070; font-size: 8pt; background-color: transparent;')
         layout.addWidget(version_label)
 
     def sizeHint(self):
@@ -80,12 +82,12 @@ class ExtensionConfigWidget(QWidget):
         header = QLabel(self.extension.name)
         header.setObjectName('controlsTitleLabel')
         header.setAlignment(Qt.AlignCenter)
-        header.setStyleSheet('font-size: 14pt; font-weight: bold; color: #000000;')
+        apply_qss(header, 'font-size: 14pt; font-weight: bold; color: #000000;')
         main_layout.addWidget(header)
 
         version_label = QLabel(f'Version {self.extension.version}')
         version_label.setAlignment(Qt.AlignCenter)
-        version_label.setStyleSheet('color: #505050; font-size: 9pt;')
+        apply_qss(version_label, 'color: #505050; font-size: 9pt;')
         main_layout.addWidget(version_label)
 
         main_layout.addSpacerItem(QSpacerItem(0, 15, QSizePolicy.Fixed, QSizePolicy.Fixed))
@@ -153,17 +155,15 @@ class ExtensionConfigWidget(QWidget):
         self.config_changed.emit(self.extension.id, self.config)
 
 
-class ExtensionWindow(QMainWindow):
+class ExtensionWindow(QMainWindow, WindowStyle):
     def __init__(self, parent: QMainWindow):
         super().__init__(parent)
         self.setWindowTitle(i18n.t('Extensions'))
         self.setMinimumSize(600, 400)
-        self.init_style()
+        self.install()
+        self.resize_for_scale()
         self.init_ui()
         self.populate_extensions()
-
-    def init_style(self):
-        self.setStyleSheet(self.parent().get_stylesheet())
 
     def init_ui(self):
         central_widget = QWidget()
@@ -178,7 +178,7 @@ class ExtensionWindow(QMainWindow):
         left_layout.setContentsMargins(0, 0, 0, 0)
 
         list_label = QLabel(i18n.t('Extensions'))
-        list_label.setStyleSheet('font-weight: bold; font-size: 10pt;')
+        apply_qss(list_label, 'font-weight: bold; font-size: 10pt;')
         left_layout.addWidget(list_label)
 
         self.extension_list = ExtensionListWidget()
@@ -196,7 +196,7 @@ class ExtensionWindow(QMainWindow):
 
         self.empty_label = QLabel(i18n.t('SelectExtension'))
         self.empty_label.setAlignment(Qt.AlignCenter)
-        self.empty_label.setStyleSheet('color: #707070; font-size: 10pt;')
+        apply_qss(self.empty_label, 'color: #707070; font-size: 10pt;')
         self.config_layout.addWidget(self.empty_label)
 
         right_layout.addWidget(self.config_container)

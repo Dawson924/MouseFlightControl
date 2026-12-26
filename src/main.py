@@ -1,35 +1,29 @@
 import os
 import sys
 import threading
-import time
-from types import SimpleNamespace
 
 import psutil
 from PySide2 import QtCore, QtWidgets
 from PySide2.QtCore import QCoreApplication, QMetaObject, QSize, Qt, Slot
-from PySide2.QtGui import QFont, QIcon
+from PySide2.QtGui import QIcon
 
 import i18n
 from app import App
-from common.axis import (
-    AXIS_LENGTH,
-    AXIS_MAX,
-    AXIS_MIN,
-    AxisPos,
-)
+from common.axis import AXIS_MIN, AxisPos
 from common.config import LANGUAGE_CONFIG
 from common.constants import APP_VERSION, EXTENSIONS_PATH
-from connect.controller import controllers
 from connect.flight import FlightConnect
 from connect.platform import load_modules
 from input import InputDevices
-from lib.axis import axis2fov, fov
+from lib.axis import fov
 from lib.config import load_all_data, save_all_data
+from lib.control import ControlState, run_control_loop
 from lib.data import registry
 from lib.event import events
 from lib.joystick import get_joystick_device
 from lib.log import init_logger, logger
 from lib.screen import ScreenGeometry
+from lib.uiscale import recommend_percent, ui_scale
 from lib.win32 import (
     MessageBox,
     get_mouse_speed,
@@ -40,18 +34,12 @@ from ui.MainWindow import Ui_MainWindow
 from ui.page import ConnectPage, ControlsPage, OptionsPage, TunePage
 from ui.screen.CursorGraph import CursorGraph
 from ui.screen.HintLabel import HintLabel
-from ui.screen.IndicatorWindow import IndicatorWindow
+from ui.screen.JoyDisplay import JoyDisplay
 from ui.window.extension import ExtensionWindow
-from utils import check_overflow, wheel_step
-
-enabled = False
-stop_thread = False
-
-delta_x = 0
-delta_y = 0
+from ui.window_style import BASE_HEIGHT, BASE_WIDTH, WindowStyle
 
 
-class MainWindow(QtWidgets.QMainWindow):
+class MainWindow(QtWidgets.QMainWindow, WindowStyle):
     showCursor = QtCore.Signal(bool)
     showMessage = QtCore.Signal(str, str, int)
 
@@ -64,13 +52,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.center_x = self.win.center_x
         self.center_y = self.win.center_y
         self.scale = self.win.scale
-        self.px = self.win.px
 
-        self.min_w_size = self.px(350)
-        self.max_w_size = self.px(550)
         self.input_width = 100
 
-        self.apply_stylesheet()
+        self.install(self.input_width)
 
         self.ui = Ui_MainWindow()
 
@@ -79,6 +64,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.input: InputDevices = InputDevices()
         self.debug: bool = False
         self.running: bool = False
+        self.state: ControlState = ControlState()
         self.process: psutil.Process = psutil.Process(os.getpid())
         self.original_mouse_speed: int = get_mouse_speed()
         self.target_fps: int = 250
@@ -94,8 +80,13 @@ class MainWindow(QtWidgets.QMainWindow):
 
         i18n.set('locale', self.config.get('language'))
 
+        # On first launch (no saved window size) default the zoom to the current
+        # system display scale (e.g. 125% on a 125%-scaled display).
+        if self.config.get('width') == 0:
+            self.config.set('ui_scale', recommend_percent(self.scale))
+
         self.message_box = MessageBox(self)
-        self.indicator = IndicatorWindow()
+        self.display = JoyDisplay()
 
         self.init_extensions()
         self.init_joystick()
@@ -119,178 +110,33 @@ class MainWindow(QtWidgets.QMainWindow):
         self.showCursor.connect(self.cursorGraph.show_cursor)
 
         self.show()
-        self.resize(QSize(self.config.get('width'), self.config.get('height')))
-        self.move(self.center_x - self.config.get('width') / 2, self.center_y - self.height() / 2)
+        self.resize_for_scale()
 
         logger.done(self.show_message)
 
-    def get_stylesheet(self):
-        assets_dir = 'assets/'
-        if not os.path.exists(assets_dir):
-            raise FileExistsError(
-                "Cannot find 'assets' directory. Please verify the program's files are installed correctly."
-            )
+    def resize_for_scale(self):
+        """Resize and center the main window for the current zoom."""
+        factor = ui_scale.factor
+        width = round((self.config.get('width') or BASE_WIDTH) * factor)
+        height = round((self.config.get('height') or BASE_HEIGHT) * factor)
 
-        style = f"""
-            QMainWindow {{
-                background-color: #F0F0F0;
-                font-size: 9pt;
-            }}
-            QWidget {{
-                background-color: #F0F0F0;
-            }}
-            QLabel {{
-                color: #000000;
-            }}
-            QPushButton#startButton {{
-                background-color: #E1E1E1;
-                border: 1px solid #A0A0A0;
-                border-radius: 3px;
-                padding: 5px;
-                min-width: 80px;
-            }}
-            QPushButton#startButton:hover {{
-                background-color: #D0D0D0;
-            }}
-            QPushButton#startButton:pressed {{
-                background-color: #C0C0C0;
-                border: 1px solid #707070;
-            }}
-            QPushButton {{
-                font-family: "Segoe UI", "Microsoft YaHei", Arial;
-                font-size: 9pt;
-                padding: 1px 5px;
-                min-height: 25px;
-                min-width: 35px;
-                background-color: #F0F0F0;
-                border: 1px solid #B0B0B0;
-                border-radius: 3px;
-                color: #000000;
-            }}
-            QPushButton:hover {{
-                background-color: #E5E5E5;
-                border-color: #909090;
-            }}
-            QPushButton:disabled {{
-                background-color: #F8F8F8;
-                border-color: #D0D0D0;
-                color: #A0A0A0;
-            }}
-            QSlider::groove:horizontal {{
-                border: 1px solid #A0A0A0;
-                height: 6px;
-                background: #D0D0D0;
-                margin: 2px 0;
-            }}
-            QSlider::handle:horizontal {{
-                background: #E1E1E1;
-                border: 1px solid #707070;
-                width: 16px;
-                margin: -4px 0;
-                border-radius: 3px;
-            }}
-            QSlider::handle:horizontal:hover {{
-                background: #F0F0F0;
-            }}
-            QSlider::add-page:horizontal {{
-                background: #B0B0B0;
-            }}
-            QSlider::sub-page:horizontal {{
-                background: #0078D7;
-            }}
-            QLineEdit {{
-                border: 1px solid #A0A0A0;
-                border-radius: 3px;
-                padding: 4px;
-                background: white;
-                min-width: {self.input_width}px;
-                max-width: {self.input_width}px;
-            }}
-            QSpinBox {{
-                border: 1px solid #A0A0A0;
-                border-radius: 3px;
-                padding: 4px;
-                background: white;
-                min-width: {self.input_width}px;
-                max-width: {self.input_width}px;
-            }}
-            QSpinBox::up-button, QSpinBox::down-button {{
-                background: transparent;
-                border: none;
-                width: 16px;
-            }}
-            QSpinBox::up-arrow {{
-                image: url({os.path.join(assets_dir, 'up_arrow.svg')});
-                width: 16px;
-                height: 16px;
-            }}
-            QSpinBox::down-arrow {{
-                image: url({os.path.join(assets_dir, 'down_arrow.svg')});
-                width: 16px;
-                height: 16px;
-            }}
-            QComboBox {{
-                border: 1px solid #A0A0A0;
-                border-radius: 3px;
-                padding: 4px;
-                background: white;
-                min-width: 120px;
-            }}
-            QComboBox::drop-down {{
-                subcontrol-origin: padding;
-                subcontrol-position: top right;
-                width: 20px;
-                border-left-width: 1px;
-                border-left-color: #A0A0A0;
-                border-left-style: solid;
-                border-top-right-radius: 3px;
-                border-bottom-right-radius: 3px;
-            }}
-            QComboBox::down-arrow {{
-                image: url({os.path.join(assets_dir, 'down_arrow.svg')});
-                width: 16px;
-                height: 16px;
-            }}
-            QComboBox QAbstractItemView {{
-                border: 1px solid #A0A0A0;
-                background: white;
-                selection-background-color: #E1E1E1;
-            }}
-            #controlsTitleLabel, #optionsTitleLabel {{
-                font-size: 14pt;
-                font-weight: bold;
-                color: #000000;
-            }}
-            #speedValueLabel {{
-                color: #505050;
-                font-size: 9pt;
-                min-width: 30px;
-            }}
-        """
-        return style
-
-    def apply_stylesheet(self):
-        stylesheet = self.get_stylesheet()
-        self.setStyleSheet(stylesheet)
+        self.setMinimumWidth(round(BASE_WIDTH * factor))
+        self.setMaximumWidth(round(BASE_HEIGHT * factor))
+        self.resize(QSize(width, height))
+        self.move(self.center_x - width / 2, self.center_y - height / 2)
 
     def init_ui(self):
         self.ui.setupUi(self)
 
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowMaximizeButtonHint)
-        self.setMinimumWidth(self.min_w_size)
-        self.setMaximumWidth(self.max_w_size)
         QMetaObject.connectSlotsByName(self)
 
         if self.config.get('width') == 0:
-            self.config.set('width', self.win.px(350))
+            self.config.set('width', 350)
         if self.config.get('height') == 0:
-            self.config.set('height', self.win.px(550))
+            self.config.set('height', 550)
 
-        font = QFont()
-        font.setFamilies(['Segoe UI', 'Microsoft YaHei'])
-        font.setPointSize(10)
-        font.setWeight(QFont.Normal)
-        QtWidgets.QApplication.instance().setFont(font)
+        ui_scale.apply(self.config.get('ui_scale'))
 
         self.init_pages()
 
@@ -329,7 +175,7 @@ class MainWindow(QtWidgets.QMainWindow):
         registry.singleton('main_window', self)
         registry.singleton('axis', self.axis)
         registry.singleton('input', self.input)
-        registry.singleton('indicator', self.indicator)
+        registry.singleton('display', self.display)
         registry.singleton('message_box', self.message_box)
         registry.singleton('config', self.config)
         registry.singleton('flightdata', self.flightdata)
@@ -386,7 +232,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.ui.tabWidget.setTabText(1, i18n.t('ControlsPage'))
         self.ui.tabWidget.setTabText(2, i18n.t('OptionsPage'))
         self.ui.tabWidget.setTabText(3, i18n.t('TunePage'))
-        self.ui.statusLabel.setText(i18n.t('StatusStopped') if not enabled else i18n.t('StatusWorking'))
+        self.ui.statusLabel.setText(i18n.t('StatusStopped') if not self.state.enabled else i18n.t('StatusWorking'))
 
     @Slot()
     def on_startButton_clicked(self):
@@ -421,35 +267,32 @@ class MainWindow(QtWidgets.QMainWindow):
         self.ui.statusLabel.setText(i18n.t('StatusWorking') if self.running else i18n.t('StatusStopped'))
 
     def start_main_thread(self):
-        global stop_thread, enabled
-        stop_thread = False
-        enabled = False
+        self.state.stop_thread = False
+        self.state.enabled = False
 
         if self.main_thread and self.main_thread.is_alive():
             return
 
         if self.config.get('show_indicator'):
-            self.indicator.show_overlay(True)
+            self.display.show_overlay(True)
 
-        self.main_thread = threading.Thread(target=self.main, daemon=True)
+        self.main_thread = threading.Thread(target=run_control_loop, args=(self, self.state), daemon=True)
         self.main_thread.start()
 
     def stop_main_thread(self):
-        global stop_thread, enabled
-        stop_thread = True
-        enabled = False
+        self.state.stop_thread = True
+        self.state.enabled = False
 
         if self.main_thread and self.main_thread.is_alive():
             self.main_thread.join()
 
-        self.indicator.show_overlay(False)
+        self.display.show_overlay(False)
 
         self.main_thread = None
         self.showCursor.emit(False)
 
     def closeEvent(self, event):
-        global stop_thread
-        stop_thread = True
+        self.state.stop_thread = True
 
         if self.main_thread:
             self.main_thread.join()
@@ -460,8 +303,8 @@ class MainWindow(QtWidgets.QMainWindow):
         extension_loader.stop_all()
 
         size = self.size()
-        self.config.set('width', size.width())
-        self.config.set('height', size.height())
+        self.config.set('width', round(size.width() / ui_scale.factor))
+        self.config.set('height', round(size.height() / ui_scale.factor))
         save_all_data((self.config, self.flightdata))
         event.accept()
 
@@ -469,8 +312,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if not self.running:
             return
 
-        global enabled
-        enabled = flag
+        self.state.enabled = flag
 
         if flag:
             set_mouse_speed(self.config.get('mouse_speed'))
@@ -484,218 +326,10 @@ class MainWindow(QtWidgets.QMainWindow):
             if self.config.get('show_hint'):
                 self.showMessage.emit(i18n.t('NoControl'), 'red', 1000)
 
-    def main(self):
-        global delta_x, delta_y, enabled
-        try:
-            if not self.input:
-                self.input = InputDevices()
-
-            self.joystick.update_filters(self.flightdata.get_filters())
-            controllers.refresh_fields()
-
-            config = self.config
-            flight = self.flightdata
-
-            self.input.set_mouse_position(self.center_x, self.center_y)
-
-            def map_to_percentage(value, reverse=False):
-                clamped = max(AXIS_MIN, min(AXIS_MAX, value))
-                return (clamped + AXIS_MAX) / AXIS_LENGTH if not reverse else 1 - (clamped + AXIS_MAX) / AXIS_LENGTH
-
-            curr_x, curr_y = self.center_x, self.center_y
-            prev_x, prev_y = self.center_x, self.center_y
-            stick_pos = [self.center_x, self.center_y]
-            cam_pos = [self.center_x, self.center_y]
-            freecam_on = False
-            ground_taxi = False
-            jump = False
-
-            if self.debug:
-                _loop_count = 0
-                _frame_count = 0
-                fps = None
-                debug_start_time = time.perf_counter()
-
-            last_frame_time = time.perf_counter()
-
-            while not stop_thread:
-                current_frame_time = time.perf_counter()
-                target_end_time = last_frame_time + self.frame_interval
-                sleep_time = target_end_time - current_frame_time
-                delta_time = self.frame_interval
-                if sleep_time > 0:
-                    time.sleep(sleep_time)
-
-                last_frame_time = target_end_time
-
-                if self.debug:
-                    _frame_count += 1
-                    if current_frame_time - debug_start_time >= 1.0:
-                        fps = _frame_count / (current_frame_time - debug_start_time)
-                        _frame_count = 0
-                        debug_start_time = current_frame_time
-
-                    _loop_count += 1
-                    if _loop_count % 500 == 0 and fps:
-                        cpu_usage = self.process.cpu_percent()
-                        memory_usage = self.process.memory_info().rss / 1024 / 1024
-                        logger.debug(f'FPS: {fps:.1f} | CPU: {cpu_usage:.1f}% | Memory: {memory_usage:.2f}MB')
-
-                self.input.update()
-
-                if self.input.is_hotkey_pressed(config['key_toggle']):
-                    _flag = not enabled
-                    self.toggle_enabled(_flag)
-                    if config['memorize_axis_pos']:
-                        if not _flag:
-                            stick_pos[0], stick_pos[1] = prev_x, prev_y
-                        elif stick_pos[0] is not None and stick_pos[1] is not None:
-                            prev_x, prev_y = stick_pos[0], stick_pos[1]
-                            jump = True
-
-                if enabled and self.input.is_hotkey_pressed(config['key_taxi']):
-                    ground_taxi = not ground_taxi
-                    self.axis.Rudder = 0
-                    if ground_taxi:
-                        if config['show_hint']:
-                            self.showMessage.emit(i18n.t('TaxiModeOn'), 'green', 1000)
-                    else:
-                        if config['show_hint']:
-                            self.showMessage.emit(i18n.t('TaxiModeOff'), 'red', 1000)
-
-                if enabled and self.input.is_hotkey_pressed(config['key_center']):
-                    prev_x, prev_y = self.center_x, self.center_y
-                    jump = True
-
-                if enabled and self.input.is_hotkey_pressed(config['key_view_center']):
-                    self.axis.ZoomView = fov(flight['Input']['camera_fov'])
-                    if not freecam_on:
-                        self.axis.CamX, self.axis.CamY = 0, 0
-                        cam_pos[0], cam_pos[1] = self.center_x, self.center_y
-
-                if enabled and config['button_mapping'] and not freecam_on:
-                    if self.input.is_pressing('LMB'):
-                        self.joystick.set_button(1, True)
-                    else:
-                        self.joystick.set_button(1, False)
-                    if self.input.is_pressing('RMB'):
-                        self.joystick.set_button(2, True)
-                    else:
-                        self.joystick.set_button(2, False)
-                    if self.input.is_pressing('MMB'):
-                        self.joystick.set_button(3, True)
-                    else:
-                        self.joystick.set_button(3, False)
-                    if self.input.is_pressing('XMB1'):
-                        self.joystick.set_button(4, True)
-                    else:
-                        self.joystick.set_button(4, False)
-                    if self.input.is_pressing('XMB2'):
-                        self.joystick.set_button(5, True)
-                    else:
-                        self.joystick.set_button(5, False)
-
-                if enabled:
-                    if self.input.is_pressed(config['key_freecam']):
-                        freecam_on = True
-                        stick_pos[0], stick_pos[1] = prev_x, prev_y
-                        if config['freecam_auto_center']:
-                            self.axis.CamX, self.axis.CamY = 0, 0
-                            prev_x, prev_y = self.center_x, self.center_y
-                            jump = True
-                        else:
-                            prev_x, prev_y = cam_pos[0], cam_pos[1]
-                            jump = True
-                    if self.input.is_released(config['key_freecam']):
-                        freecam_on = False
-                        cam_pos[0], cam_pos[1] = prev_x, prev_y
-                        if config['freecam_auto_center']:
-                            self.axis.CamX, self.axis.CamY = 0, 0
-                        prev_x, prev_y = stick_pos[0], stick_pos[1]
-                        jump = True
-
-                    if jump:
-                        self.input.set_mouse_position(prev_x, prev_y)
-                        jump = False
-
-                    curr_x, curr_y = self.input.get_mouse_position()
-                    delta_x = curr_x - prev_x
-                    delta_y = curr_y - prev_y
-
-                    if freecam_on:
-                        self.axis.CamX += delta_x * self.axis_speed * self.damping_h
-                        self.axis.CamY += delta_y * self.axis_speed * self.damping_v
-
-                        x_percent = self.axis.CamX / AXIS_MAX
-                        y_percent = self.axis.CamY / AXIS_MAX
-                        screen_x = self.center_x + x_percent * (self.screen_width / 2)
-                        screen_y = self.center_y + y_percent * (self.screen_height / 2)
-                        prev_x, prev_y = screen_x, screen_y
-
-                        self.axis.ZoomView += wheel_step(fov(10, abs=False), self.input.get_wheel_delta())
-                    else:
-                        self.axis.Roll += delta_x * self.axis_speed * self.damping_h
-                        self.axis.Pitch += delta_y * self.axis_speed * self.damping_v
-
-                        x_percent = self.axis.Roll / AXIS_MAX
-                        y_percent = self.axis.Pitch / AXIS_MAX
-                        screen_x = self.center_x + x_percent * (self.screen_width / 2)
-                        screen_y = self.center_y + y_percent * (self.screen_height / 2)
-                        prev_x, prev_y = screen_x, screen_y
-
-                controller = controllers.update(flight)
-                if controller:
-                    controller.update(
-                        self.axis,
-                        self.input,
-                        SimpleNamespace(enabled=enabled, dt=delta_time, taxiing=ground_taxi),
-                    )
-
-                ctx = extension_loader.current_context
-                if ctx:
-                    ctx.set('mouse_pos', (prev_x, prev_y))
-                    ctx.set('mouse_delta', (delta_x, delta_y))
-                    ctx.set('control_active', enabled and not freecam_on)
-                    ctx.set('control_steering', enabled and not freecam_on and ground_taxi)
-                    ctx.set('camera_active', enabled and freecam_on)
-                    ctx.set('camera_fov', axis2fov(self.axis.ZoomView))
-
-                extension_loader.tick(delta_time)
-
-                if enabled:
-                    self.axis.Roll = check_overflow(self.axis.Roll, AXIS_MIN, AXIS_MAX)
-                    self.axis.Pitch = check_overflow(self.axis.Pitch, AXIS_MIN, AXIS_MAX)
-                    self.axis.Throttle = check_overflow(self.axis.Throttle, AXIS_MIN, AXIS_MAX)
-                    self.axis.Rudder = check_overflow(self.axis.Rudder, AXIS_MIN, AXIS_MAX)
-                    self.axis.CamX = check_overflow(self.axis.CamX, AXIS_MIN, AXIS_MAX)
-                    self.axis.CamY = check_overflow(self.axis.CamY, AXIS_MIN, AXIS_MAX)
-                    self.axis.ZoomView = check_overflow(self.axis.ZoomView, AXIS_MIN, AXIS_MAX)
-                    self.joystick.set_all(self.axis)
-
-                if config['show_indicator']:
-                    x_val = map_to_percentage(self.axis.Roll)
-                    y_val = map_to_percentage(self.axis.Pitch)
-                    throttle_val = map_to_percentage(self.axis.Throttle)
-                    rudder_val = map_to_percentage(self.axis.Rudder)
-                    self.update_indicator(x_val, y_val, throttle_val, rudder_val)
-
-                self.input.reset_wheel_delta()
-
-        except KeyboardInterrupt as e:
-            logger.warning(f'Keyboard interrupt: {e}')
-        except Exception as e:
-            logger.error(f'Main thread exception: {e}')
-            import traceback
-
-            traceback.print_exc()
-        finally:
-            set_mouse_speed(self.original_mouse_speed)
-            self.joystick.reset()
-
-    def update_indicator(self, x, y, throttle, rudder):
-        self.indicator.set_xy_values(x, y)
-        self.indicator.set_throttle_value(throttle)
-        self.indicator.set_rudder_value(rudder)
+    def update_display(self, x, y, throttle, rudder):
+        self.display.set_xy_values(x, y)
+        self.display.set_throttle_value(throttle)
+        self.display.set_rudder_value(rudder)
 
     def show_message(self, logger):
         logger.opt(colors=True).info(

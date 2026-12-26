@@ -75,5 +75,6 @@ ThrustSpeed: Thrust Speed
 Title: Mouse Flight %{version}
 ToggleEnabled: Toggle Control
 TunePage: AXIS
+UiScale: UI Scale
 VersionInfo: Version
 ViewCenter: View Center
