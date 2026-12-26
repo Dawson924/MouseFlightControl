@@ -49,6 +49,7 @@ RudderLeft: 左舵
 RudderRight: 右舵
 RudderSpeed: 脚舵速度
 RuntimeEnv: 运行环境
+SaveChanges: 保存修改
 Scale: 缩放
 ScreenInfo: 屏幕信息
 Script: 脚本

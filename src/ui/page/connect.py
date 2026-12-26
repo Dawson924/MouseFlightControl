@@ -9,6 +9,7 @@ from PySide2.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMessageBox,
+    QPushButton,
     QScrollArea,
     QSizePolicy,
     QVBoxLayout,
@@ -20,7 +21,7 @@ from connect.DCS import DCSConnect
 from connect.flight import FlightConnect
 from connect.installer import install, is_installed
 from connect.MSFS import MSFSConnect
-from connect.platform import LocalModules, Simulator
+from connect.platform import LocalModules, Simulator, save_module_data
 from data.flight import FlightData
 from lib.data import registry
 from lib.event import events
@@ -225,6 +226,8 @@ PISTON_PLANE_INPUTS = [
     'rudder_right',
 ]
 
+MODULE_CONFIG_FIELDS = set(JET_PLANE_INPUTS) | set(HELICOPTER_INPUTS) | set(PISTON_PLANE_INPUTS)
+
 
 class ConnectPage(AbstractPage):
     def __init__(self, parent=None):
@@ -238,6 +241,7 @@ class ConnectPage(AbstractPage):
         self._current_mode = 0
         self._fields_per_page = 8
         self._total_pages = 1
+        self._baseline_inputs = {}
 
         self.modules: LocalModules = registry.get('modules')
         self.connector: FlightConnect = registry.get('connector')
@@ -392,6 +396,32 @@ class ConnectPage(AbstractPage):
         self.returnLabel.setCursor(Qt.PointingHandCursor)
         self.returnLabel.mousePressEvent = self.label_clicked
 
+        self.save_button = QPushButton(i18n.t('SaveChanges'))
+        self.save_button.setObjectName('saveButton')
+        self.save_button.setCursor(Qt.PointingHandCursor)
+        self.save_button.setFlat(True)
+        self.save_button.setStyleSheet("""
+            #saveButton {
+                font-size: 11px;
+                font-weight: 400;
+                color: dimgray;
+                background-color: transparent;
+                border: none;
+                padding: 4px 12px;
+            }
+            #saveButton:hover {
+                color: #409EFF;
+                background-color: #e0e0e0;
+                border-radius: 4px;
+            }
+            #saveButton:pressed {
+                color: #357abd;
+            }
+        """)
+        self.save_button.clicked.connect(self.save_changes)
+        self.save_button.hide()
+        self.flight_layout.addWidget(self.save_button, 0, Qt.AlignHCenter)
+
         self.page_navigation = QWidget()
         self.page_navigation.setStyleSheet('background-color: transparent;')
         nav_layout = QHBoxLayout(self.page_navigation)
@@ -511,6 +541,8 @@ class ConnectPage(AbstractPage):
             self.simulator = self.get_platform(self.model)
         else:
             self.simulator = Simulator.DCS
+
+        self._capture_baseline()
 
         for _sim in SIM_APPS.keys():
             self._create_module_cards(_sim)
@@ -786,6 +818,7 @@ class ConnectPage(AbstractPage):
 
         WidgetFactory.retranslate_from_spec(spec_group, self)
         WidgetFactory.add_stretch(self.flight_layout)
+        self.flight_layout.addWidget(self.save_button, 0, Qt.AlignHCenter)
 
     def _update_pagination(self):
         self.page_label.setText(f'{self._current_page}/{self._total_pages}')
@@ -837,11 +870,13 @@ class ConnectPage(AbstractPage):
 
         WidgetFactory.retranslate_from_spec(spec_group, self)
         WidgetFactory.add_stretch(self.flight_layout)
+        self.flight_layout.addWidget(self.save_button, 0, Qt.AlignHCenter)
 
         self._update_pagination()
         self.update_states()
 
     def _clear_option_widgets(self):
+        self.flight_layout.removeWidget(self.save_button)
         while self.flight_layout.count():
             item = self.flight_layout.takeAt(0)
             if item.widget():
@@ -854,6 +889,7 @@ class ConnectPage(AbstractPage):
         self.ui_elements.clear()
 
     def _clear_options(self):
+        self.flight_layout.removeWidget(self.save_button)
         while self.flight_layout.count():
             item = self.flight_layout.takeAt(0)
             if item.widget():
@@ -895,7 +931,48 @@ class ConnectPage(AbstractPage):
     def _set_module(self, mod_id):
         self._set_model(mod_id)
         self._set_module_content(mod_id, self.config['auto_connect'] and mod_id is None)
+        self._capture_baseline()
+        self._update_save_button()
         events.emit('model_changed', mod_id)
+
+    def set_flight_data(self, key, value):
+        super().set_flight_data(key, value)
+        if key in MODULE_CONFIG_FIELDS:
+            self._update_save_button()
+
+    def _capture_baseline(self):
+        self._baseline_inputs = {field: self.flight.get(field) for field in MODULE_CONFIG_FIELDS}
+
+    def _has_unsaved_changes(self):
+        for field in MODULE_CONFIG_FIELDS:
+            if self.flight.get(field) != self._baseline_inputs.get(field):
+                return True
+        return False
+
+    def _update_save_button(self):
+        self.save_button.setVisible(bool(self.model) and self._has_unsaved_changes())
+
+    def save_changes(self):
+        module = self.modules.get(self.model)
+        if not module:
+            return
+
+        changes = {}
+        for field in MODULE_CONFIG_FIELDS:
+            current = self.flight.get(field)
+            if current != self._baseline_inputs.get(field):
+                changes[field] = current
+
+        if not changes:
+            self._update_save_button()
+            return
+
+        if save_module_data(module, changes):
+            for field, value in changes.items():
+                module['data'][field] = value
+            self._capture_baseline()
+            self._update_save_button()
+            logger.info(f'Saved module configuration for {self.model}')
 
     def toggle_panel(self, visible: bool = True):
         if visible:
@@ -1008,6 +1085,7 @@ class ConnectPage(AbstractPage):
     def retranslate_ui(self):
         self.simulatorLabel.setText(i18n.t('FlightSim'))
         self.returnLabel.setText(i18n.t('BackToModules'))
+        self.save_button.setText(i18n.t('SaveChanges'))
 
         flight_mode = self.flight.get('flight_mode', 0)
         option_fields = self._get_flight_options(flight_mode)

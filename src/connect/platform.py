@@ -124,3 +124,25 @@ def load_modules(base_dir: str = MODULES_PATH) -> LocalModules:
                 logger.exception('Error parsing {}: {}', manifest_path, str(e))
 
     return registry
+
+
+def save_module_data(module: Module, data: Dict[str, Any]) -> bool:
+    manifest_path = os.path.join(module['module_path'], 'manifest.ini')
+
+    try:
+        manifest = ConfigObj(
+            manifest_path, encoding='utf-8', configspec=MANIFEST_SPEC, raise_errors=False, file_error=True
+        )
+
+        if 'Data' not in manifest:
+            manifest['Data'] = {}
+
+        for key, value in data.items():
+            manifest['Data'][key] = value
+
+        manifest.write()
+        return True
+
+    except Exception as e:
+        logger.exception('Error saving manifest {}: {}', manifest_path, str(e))
+        return False
