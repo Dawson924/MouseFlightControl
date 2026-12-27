@@ -50,20 +50,18 @@ class JoyDisplay(QWidget):
 
     def init_geometry(self):
         self.screen_rect = QApplication.primaryScreen().geometry()
-        self.setGeometry(self.screen_rect)
         self._apply_scale()
 
     def _apply_scale(self):
         self.square_size = self._square_size * self._base_scale * ui_scale.factor
-        if self._x < 0:
-            self.square_x = self.screen_rect.width() - self.square_size - abs(self._x)
-        else:
-            self.square_x = self._x
-        if self._y < 0:
-            self.square_y = self.screen_rect.height() - self.square_size - abs(self._y)
-        else:
-            self.square_y = self._y
+        x = self._anchor(self._x, self.screen_rect.width(), self.square_size)
+        y = self._anchor(self._y, self.screen_rect.height(), self.square_size)
+        self.setGeometry(int(x), int(y), int(self.square_size), int(self.square_size))
         self.update_line_widths()
+
+    @staticmethod
+    def _anchor(value, extent, size):
+        return extent - size - abs(value) if value < 0 else value
 
     def _on_scale_changed(self, percent):
         self._apply_scale()
@@ -75,11 +73,10 @@ class JoyDisplay(QWidget):
 
     def init_timer(self):
         self.refresh_timer = QTimer(self)
-        self.refresh_timer.setInterval(4)
+        self.refresh_timer.setInterval(16)
         self.refresh_timer.timeout.connect(self._smooth_update_and_paint)
         self.refresh_timer.start()
 
-    # 线条宽度基于背景尺寸比例计算
     def update_line_widths(self):
         self.base_line = 0.006 * self.square_size
         self.shifted_line = 0.019 * self.square_size
@@ -103,40 +100,46 @@ class JoyDisplay(QWidget):
         self.target_y = max(0.0, min(1.0, y_value))
 
     def set_position(self, x, y):
-        self.square_x = x
-        self.square_y = y
-
+        self._x = x
+        self._y = y
+        self._apply_scale()
         self.update()
 
     def set_size(self, size):
-        self.square_size = size
-        self.update_line_widths()
+        self._square_size = size
+        self._apply_scale()
         self.update()
 
     def _smooth_update_and_paint(self):
-        smooth_factor = 0.15
+        smooth_factor = 0.5
+        changed = False
 
         if abs(self.current_throttle - self.target_throttle) > 0.001:
             self.current_throttle += (self.target_throttle - self.current_throttle) * smooth_factor
+            changed = True
         else:
             self.current_throttle = self.target_throttle
 
         if abs(self.current_rudder - self.target_rudder) > 0.001:
             self.current_rudder += (self.target_rudder - self.current_rudder) * smooth_factor
+            changed = True
         else:
             self.current_rudder = self.target_rudder
 
         if abs(self.current_x - self.target_x) > 0.001:
             self.current_x += (self.target_x - self.current_x) * smooth_factor
+            changed = True
         else:
             self.current_x = self.target_x
 
         if abs(self.current_y - self.target_y) > 0.001:
             self.current_y += (self.target_y - self.current_y) * smooth_factor
+            changed = True
         else:
             self.current_y = self.target_y
 
-        self.update()
+        if changed:
+            self.update()
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -150,7 +153,7 @@ class JoyDisplay(QWidget):
     def draw_transparent_background(self, painter):
         painter.setBrush(QBrush(self._background_color))
         painter.setPen(Qt.NoPen)
-        painter.drawRect(self.square_x, self.square_y, self.square_size, self.square_size)
+        painter.drawRect(0, 0, self.square_size, self.square_size)
 
     def draw_throttle_axis(self, painter, value):
         base_x_ratio = 0.1
@@ -159,8 +162,8 @@ class JoyDisplay(QWidget):
         aux_line_offset_ratio = 0.025
         indicator_offset_ratio = 0.05
 
-        base_x = self.square_x + base_x_ratio * self.square_size
-        base_y = self.square_y + base_y_ratio * self.square_size
+        base_x = base_x_ratio * self.square_size
+        base_y = base_y_ratio * self.square_size
         line_height = line_height_ratio * self.square_size
         aux_offset = aux_line_offset_ratio * self.square_size
         indicator_offset = indicator_offset_ratio * self.square_size
@@ -198,20 +201,17 @@ class JoyDisplay(QWidget):
             indicator_y,
         )
 
-    # 绘制方向舵轴
     def draw_rudder_axis(self, painter, value):
-        # 所有位置基于背景尺寸比例计算
-        base_x_ratio = 0.2  # 原40 → 200*0.2
-        base_y_ratio = 0.95  # 原190 → 200*0.95
-        line_length_ratio = 0.7  # 原140 → 200*0.7
-        aux_line_offset_ratio = 0.025  # 原5 → 200*0.025
+        base_x_ratio = 0.2
+        base_y_ratio = 0.95
+        line_length_ratio = 0.7
+        aux_line_offset_ratio = 0.025
 
-        base_x = self.square_x + base_x_ratio * self.square_size
-        base_y = self.square_y + base_y_ratio * self.square_size
+        base_x = base_x_ratio * self.square_size
+        base_y = base_y_ratio * self.square_size
         line_length = line_length_ratio * self.square_size
         aux_offset = aux_line_offset_ratio * self.square_size
 
-        # 提取前景色分量
         fg_r = self._foreground_color.red()
         fg_g = self._foreground_color.green()
         fg_b = self._foreground_color.blue()
@@ -235,18 +235,16 @@ class JoyDisplay(QWidget):
         painter.setPen(pen)
         painter.drawLine(indicator_x, base_y - aux_offset, indicator_x, base_y + aux_offset)
 
-    # 绘制十字象限
     def draw_quadrant_cross(self, painter, x_value, y_value):
-        # 所有位置基于背景尺寸比例计算
-        center_x_ratio = 0.55  # 原110 → 200*0.55
-        center_y_ratio = 0.475  # 原95 → 200*0.475
-        cross_size_ratio = 0.4  # 原80 → 200*0.4
-        diamond_vert_ratio = 0.0325  # 原6.5 → 200*0.0325
-        diamond_horiz_ratio = 0.025  # 原5 → 200*0.025
-        diamond_pen_ratio = 0.01  # 原2 → 200*0.01
+        center_x_ratio = 0.55
+        center_y_ratio = 0.475
+        cross_size_ratio = 0.4
+        diamond_vert_ratio = 0.0325
+        diamond_horiz_ratio = 0.025
+        diamond_pen_ratio = 0.01
 
-        center_x = self.square_x + center_x_ratio * self.square_size
-        center_y = self.square_y + center_y_ratio * self.square_size
+        center_x = center_x_ratio * self.square_size
+        center_y = center_y_ratio * self.square_size
         cross_size = cross_size_ratio * self.square_size
         diamond_vert = diamond_vert_ratio * self.square_size
         diamond_horiz = diamond_horiz_ratio * self.square_size
