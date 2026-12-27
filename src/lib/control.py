@@ -15,9 +15,9 @@ from connect.controller import controllers
 from input import InputDevices
 from lib.axis import axis2fov, fov
 from lib.log import logger
+from lib.num import check_overflow, wheel_step
 from lib.win32 import set_mouse_speed
 from plugin import extension_loader
-from utils import check_overflow, wheel_step
 
 
 class ControlState:

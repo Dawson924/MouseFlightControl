@@ -1,6 +1,6 @@
 from common.axis import AXIS_LENGTH, AXIS_MAX, AXIS_MIN, AxisPos
 from common.constants import FOV_RANGE
-from utils import check_overflow
+from lib.num import check_overflow
 
 
 def set_axis(axis: AxisPos, axis_id: str, value: int) -> None:
