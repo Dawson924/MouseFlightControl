@@ -3,6 +3,7 @@ import shutil
 import subprocess
 import sys
 
+
 def main():
     source_dir = os.getcwd()
     spec_file = os.path.join(source_dir, 'pyinstaller.spec')
@@ -20,21 +21,42 @@ def main():
             print(f'  - {file}')
         sys.exit(1)
 
+    print(f'Working directory: {source_dir}')
+    print(f'Python executable: {sys.executable}')
+    print(f'PyInstaller spec file: {spec_file}')
+    print(f'Target directory: {target_dir}')
+
+    if not os.path.exists(spec_file):
+        print(f'Error: PyInstaller spec file {spec_file} not found')
+        print('File list in current directory:')
+        for file in os.listdir(source_dir):
+            print(f'  - {file}')
+        sys.exit(1)
+
     try:
         print('\nStarting PyInstaller packaging...')
-        
-        result = subprocess.run(
-            [sys.executable, '-m', 'PyInstaller', '--distpath=out', spec_file, '--noconfirm'],
+
+        subprocess.run(
+            [
+                sys.executable,
+                '-m',
+                'PyInstaller',
+                '--distpath=out',
+                spec_file,
+                '--noconfirm',
+            ],
             check=True,
             cwd=source_dir,
             encoding='utf-8',
-            errors='replace'
+            errors='replace',
         )
-        
-        print('\nPyInstaller packaging completed!')
+
+        print('\nPyInstaller packaging completed!\n\n')
 
         os.makedirs(target_dir, exist_ok=True)
         print(f'Confirmed target directory exists: {target_dir}')
+
+        folders_to_copy = ['assets', 'i18n', 'modules', 'extensions']
 
         folders_to_copy = ['assets', 'i18n', 'Inits', 'Scripts', 'Lua', 'Joycons']
         
@@ -72,8 +94,10 @@ def main():
     except Exception as e:
         print(f'\nUnknown error: {str(e)}')
         import traceback
+
         traceback.print_exc()
         sys.exit(1)
+
 
 if __name__ == '__main__':
     main()

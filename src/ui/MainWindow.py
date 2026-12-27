@@ -20,366 +20,46 @@ class Ui_MainWindow(object):
         MainWindow.resize(350, 350)
         self.centralWidget = QWidget(MainWindow)
         self.centralWidget.setObjectName(u"centralWidget")
-        self.verticalLayout = QVBoxLayout(self.centralWidget)
-        self.verticalLayout.setSpacing(10)
-        self.verticalLayout.setObjectName(u"verticalLayout")
-        self.verticalLayout.setContentsMargins(15, 10, 15, 15)
-        self.controlsTitleLabel = QLabel(self.centralWidget)
-        self.controlsTitleLabel.setObjectName(u"controlsTitleLabel")
-        self.controlsTitleLabel.setAlignment(Qt.AlignCenter)
-        self.controlsTitleLabel.setStyleSheet(u"font-size: 14pt; font-weight: bold;\n"
-"                                color: #000000;")
-
-        self.verticalLayout.addWidget(self.controlsTitleLabel)
-
-        self.vboxLayout = QVBoxLayout()
-        self.vboxLayout.setSpacing(5)
-        self.vboxLayout.setObjectName(u"vboxLayout")
-        self.speedLabel = QLabel(self.centralWidget)
-        self.speedLabel.setObjectName(u"speedLabel")
-        self.speedLabel.setStyleSheet(u"color: #000000;")
-
-        self.vboxLayout.addWidget(self.speedLabel)
-
-        self.mouseSpeedSlider = QSlider(self.centralWidget)
-        self.mouseSpeedSlider.setObjectName(u"mouseSpeedSlider")
-        self.mouseSpeedSlider.setOrientation(Qt.Horizontal)
-        self.mouseSpeedSlider.setMinimum(1)
-        self.mouseSpeedSlider.setMaximum(20)
-        self.mouseSpeedSlider.setValue(5)
-        self.mouseSpeedSlider.setTickPosition(QSlider.TicksBelow)
-        self.mouseSpeedSlider.setTickInterval(1)
-
-        self.vboxLayout.addWidget(self.mouseSpeedSlider)
-
-        self.speedValueLabel = QLabel(self.centralWidget)
-        self.speedValueLabel.setObjectName(u"speedValueLabel")
-        self.speedValueLabel.setStyleSheet(u"color: #505050; font-size: 9pt; min-width:\n"
-"                                        30px;")
-
-        self.vboxLayout.addWidget(self.speedValueLabel)
-
-
-        self.verticalLayout.addLayout(self.vboxLayout)
-
-        self.hboxLayout = QHBoxLayout()
-        self.hboxLayout.setSpacing(10)
-        self.hboxLayout.setObjectName(u"hboxLayout")
-        self.toggleEnabledLabel = QLabel(self.centralWidget)
-        self.toggleEnabledLabel.setObjectName(u"toggleEnabledLabel")
-
-        self.hboxLayout.addWidget(self.toggleEnabledLabel)
-
-        self.spacerItem = QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Minimum)
-
-        self.hboxLayout.addItem(self.spacerItem)
-
-        self.toggleEnabledKey = QLineEdit(self.centralWidget)
-        self.toggleEnabledKey.setObjectName(u"toggleEnabledKey")
-
-        self.hboxLayout.addWidget(self.toggleEnabledKey)
-
-
-        self.verticalLayout.addLayout(self.hboxLayout)
-
-        self.centerControlLayout = QHBoxLayout()
-        self.centerControlLayout.setSpacing(10)
-        self.centerControlLayout.setObjectName(u"centerControlLayout")
-        self.centerControlLabel = QLabel(self.centralWidget)
-        self.centerControlLabel.setObjectName(u"centerControlLabel")
-
-        self.centerControlLayout.addWidget(self.centerControlLabel)
-
-        self.spacerItem1 = QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Minimum)
-
-        self.centerControlLayout.addItem(self.spacerItem1)
-
-        self.centerControlKey = QLineEdit(self.centralWidget)
-        self.centerControlKey.setObjectName(u"centerControlKey")
-
-        self.centerControlLayout.addWidget(self.centerControlKey)
-
-
-        self.verticalLayout.addLayout(self.centerControlLayout)
-
-        self.enableFreecamLayout = QHBoxLayout()
-        self.enableFreecamLayout.setSpacing(10)
-        self.enableFreecamLayout.setObjectName(u"enableFreecamLayout")
-        self.enableFreecamLabel = QLabel(self.centralWidget)
-        self.enableFreecamLabel.setObjectName(u"enableFreecamLabel")
-
-        self.enableFreecamLayout.addWidget(self.enableFreecamLabel)
-
-        self.spacerItem2 = QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Minimum)
-
-        self.enableFreecamLayout.addItem(self.spacerItem2)
-
-        self.enableFreecamKey = QLineEdit(self.centralWidget)
-        self.enableFreecamKey.setObjectName(u"enableFreecamKey")
-
-        self.enableFreecamLayout.addWidget(self.enableFreecamKey)
-
-
-        self.verticalLayout.addLayout(self.enableFreecamLayout)
-
-        self.viewCenterLayout = QHBoxLayout()
-        self.viewCenterLayout.setSpacing(10)
-        self.viewCenterLayout.setObjectName(u"viewCenterLayout")
-        self.viewCenterLabel = QLabel(self.centralWidget)
-        self.viewCenterLabel.setObjectName(u"viewCenterLabel")
-
-        self.viewCenterLayout.addWidget(self.viewCenterLabel)
-
-        self.spacerItem3 = QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Minimum)
-
-        self.viewCenterLayout.addItem(self.spacerItem3)
-
-        self.viewCenterKey = QLineEdit(self.centralWidget)
-        self.viewCenterKey.setObjectName(u"viewCenterKey")
-
-        self.viewCenterLayout.addWidget(self.viewCenterKey)
-
-
-        self.verticalLayout.addLayout(self.viewCenterLayout)
-
-        self.cameraFovLayout = QHBoxLayout()
-        self.cameraFovLayout.setSpacing(10)
-        self.cameraFovLayout.setObjectName(u"cameraFovLayout")
-        self.cameraFovLabel = QLabel(self.centralWidget)
-        self.cameraFovLabel.setObjectName(u"cameraFovLabel")
-
-        self.cameraFovLayout.addWidget(self.cameraFovLabel)
-
-        self.spacerItem4 = QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Minimum)
-
-        self.cameraFovLayout.addItem(self.spacerItem4)
-
-        self.cameraFovSpinBox = QSpinBox(self.centralWidget)
-        self.cameraFovSpinBox.setObjectName(u"cameraFovSpinBox")
-        self.cameraFovSpinBox.setValue(0)
-        self.cameraFovSpinBox.setMinimum(40)
-        self.cameraFovSpinBox.setMaximum(160)
-
-        self.cameraFovLayout.addWidget(self.cameraFovSpinBox)
-
-
-        self.verticalLayout.addLayout(self.cameraFovLayout)
-
-        self.taxiModeLayout = QHBoxLayout()
-        self.taxiModeLayout.setSpacing(10)
-        self.taxiModeLayout.setObjectName(u"taxiModeLayout")
-        self.taxiModeLabel = QLabel(self.centralWidget)
-        self.taxiModeLabel.setObjectName(u"taxiModeLabel")
-
-        self.taxiModeLayout.addWidget(self.taxiModeLabel)
-
-        self.spacerItem5 = QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Minimum)
-
-        self.taxiModeLayout.addItem(self.spacerItem5)
-
-        self.taxiModeKey = QLineEdit(self.centralWidget)
-        self.taxiModeKey.setObjectName(u"taxiModeKey")
-
-        self.taxiModeLayout.addWidget(self.taxiModeKey)
-
-
-        self.verticalLayout.addLayout(self.taxiModeLayout)
-
-        self.vboxLayout1 = QVBoxLayout()
-        self.vboxLayout1.setSpacing(5)
-        self.vboxLayout1.setObjectName(u"vboxLayout1")
-        self.controllerLayout = QVBoxLayout()
-        self.controllerLayout.setSpacing(5)
-        self.controllerLayout.setObjectName(u"controllerLayout")
-        self.controllerLabel = QLabel(self.centralWidget)
-        self.controllerLabel.setObjectName(u"controllerLabel")
-
-        self.controllerLayout.addWidget(self.controllerLabel)
-
-        self.controllerComboBox = QComboBox(self.centralWidget)
-        self.controllerComboBox.setObjectName(u"controllerComboBox")
-        sizePolicy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        sizePolicy.setHorizontalStretch(0)
-        sizePolicy.setVerticalStretch(0)
-        sizePolicy.setHeightForWidth(self.controllerComboBox.sizePolicy().hasHeightForWidth())
-        self.controllerComboBox.setSizePolicy(sizePolicy)
-
-        self.controllerLayout.addWidget(self.controllerComboBox)
-
-
-        self.vboxLayout1.addLayout(self.controllerLayout)
-
-
-        self.verticalLayout.addLayout(self.vboxLayout1)
-
-        self.ControllerVerticalLayout = QVBoxLayout()
-        self.ControllerVerticalLayout.setSpacing(8)
-        self.ControllerVerticalLayout.setObjectName(u"ControllerVerticalLayout")
-
-        self.verticalLayout.addLayout(self.ControllerVerticalLayout)
-
-        self.spacerItem6 = QSpacerItem(0, 10, QSizePolicy.Minimum, QSizePolicy.Fixed)
-
-        self.verticalLayout.addItem(self.spacerItem6)
-
-        self.optionsTitleLabel = QLabel(self.centralWidget)
-        self.optionsTitleLabel.setObjectName(u"optionsTitleLabel")
-        self.optionsTitleLabel.setAlignment(Qt.AlignCenter)
-        self.optionsTitleLabel.setStyleSheet(u"font-size: 14pt; font-weight: bold;\n"
-"                                color: #000000;")
-
-        self.verticalLayout.addWidget(self.optionsTitleLabel)
-
-        self.vboxLayout2 = QVBoxLayout()
-        self.vboxLayout2.setSpacing(8)
-        self.vboxLayout2.setObjectName(u"vboxLayout2")
-        self.hboxLayout1 = QHBoxLayout()
-        self.hboxLayout1.setSpacing(10)
-        self.hboxLayout1.setObjectName(u"hboxLayout1")
-        self.showCursorLabel = QLabel(self.centralWidget)
-        self.showCursorLabel.setObjectName(u"showCursorLabel")
-
-        self.hboxLayout1.addWidget(self.showCursorLabel)
-
-        self.spacerItem7 = QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Minimum)
-
-        self.hboxLayout1.addItem(self.spacerItem7)
-
-        self.showCursorOption = QCheckBox(self.centralWidget)
-        self.showCursorOption.setObjectName(u"showCursorOption")
-        self.showCursorOption.setChecked(False)
-
-        self.hboxLayout1.addWidget(self.showCursorOption)
-
-
-        self.vboxLayout2.addLayout(self.hboxLayout1)
-
-        self.hboxLayout2 = QHBoxLayout()
-        self.hboxLayout2.setSpacing(10)
-        self.hboxLayout2.setObjectName(u"hboxLayout2")
-        self.showHintLabel = QLabel(self.centralWidget)
-        self.showHintLabel.setObjectName(u"showHintLabel")
-
-        self.hboxLayout2.addWidget(self.showHintLabel)
-
-        self.spacerItem8 = QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Minimum)
-
-        self.hboxLayout2.addItem(self.spacerItem8)
-
-        self.showHintOption = QCheckBox(self.centralWidget)
-        self.showHintOption.setObjectName(u"showHintOption")
-        self.showHintOption.setChecked(False)
-
-        self.hboxLayout2.addWidget(self.showHintOption)
-
-
-        self.vboxLayout2.addLayout(self.hboxLayout2)
-
-        self.hboxLayout3 = QHBoxLayout()
-        self.hboxLayout3.setSpacing(10)
-        self.hboxLayout3.setObjectName(u"hboxLayout3")
-        self.showIndicatorLabel = QLabel(self.centralWidget)
-        self.showIndicatorLabel.setObjectName(u"showIndicatorLabel")
-
-        self.hboxLayout3.addWidget(self.showIndicatorLabel)
-
-        self.spacerItem9 = QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Minimum)
-
-        self.hboxLayout3.addItem(self.spacerItem9)
-
-        self.showIndicatorOption = QCheckBox(self.centralWidget)
-        self.showIndicatorOption.setObjectName(u"showIndicatorOption")
-        self.showIndicatorOption.setChecked(False)
-
-        self.hboxLayout3.addWidget(self.showIndicatorOption)
-
-
-        self.vboxLayout2.addLayout(self.hboxLayout3)
-
-        self.hboxLayout4 = QHBoxLayout()
-        self.hboxLayout4.setSpacing(10)
-        self.hboxLayout4.setObjectName(u"hboxLayout4")
-        self.buttonMappingLabel = QLabel(self.centralWidget)
-        self.buttonMappingLabel.setObjectName(u"buttonMappingLabel")
-
-        self.hboxLayout4.addWidget(self.buttonMappingLabel)
-
-        self.spacerItem10 = QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Minimum)
-
-        self.hboxLayout4.addItem(self.spacerItem10)
-
-        self.buttonMappingOption = QCheckBox(self.centralWidget)
-        self.buttonMappingOption.setObjectName(u"buttonMappingOption")
-        self.buttonMappingOption.setChecked(False)
-
-        self.hboxLayout4.addWidget(self.buttonMappingOption)
-
-
-        self.vboxLayout2.addLayout(self.hboxLayout4)
-
-        self.hboxLayout5 = QHBoxLayout()
-        self.hboxLayout5.setSpacing(10)
-        self.hboxLayout5.setObjectName(u"hboxLayout5")
-        self.memorizeAxisPosLabel = QLabel(self.centralWidget)
-        self.memorizeAxisPosLabel.setObjectName(u"memorizeAxisPosLabel")
-
-        self.hboxLayout5.addWidget(self.memorizeAxisPosLabel)
-
-        self.spacerItem11 = QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Minimum)
-
-        self.hboxLayout5.addItem(self.spacerItem11)
-
-        self.memorizeAxisPosOption = QCheckBox(self.centralWidget)
-        self.memorizeAxisPosOption.setObjectName(u"memorizeAxisPosOption")
-        self.memorizeAxisPosOption.setChecked(False)
-
-        self.hboxLayout5.addWidget(self.memorizeAxisPosOption)
-
-
-        self.vboxLayout2.addLayout(self.hboxLayout5)
-
-        self.hboxLayout6 = QHBoxLayout()
-        self.hboxLayout6.setSpacing(10)
-        self.hboxLayout6.setObjectName(u"hboxLayout6")
-        self.freecamAutoCenterLabel = QLabel(self.centralWidget)
-        self.freecamAutoCenterLabel.setObjectName(u"freecamAutoCenterLabel")
-
-        self.hboxLayout6.addWidget(self.freecamAutoCenterLabel)
-
-        self.spacerItem12 = QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Minimum)
-
-        self.hboxLayout6.addItem(self.spacerItem12)
-
-        self.freecamAutoCenterOption = QCheckBox(self.centralWidget)
-        self.freecamAutoCenterOption.setObjectName(u"freecamAutoCenterOption")
-        self.freecamAutoCenterOption.setChecked(False)
-
-        self.hboxLayout6.addWidget(self.freecamAutoCenterOption)
-
-
-        self.vboxLayout2.addLayout(self.hboxLayout6)
-
-
-        self.verticalLayout.addLayout(self.vboxLayout2)
-
-        self.verticalSpacer = QSpacerItem(20, 0, QSizePolicy.Minimum, QSizePolicy.Expanding)
-
-        self.verticalLayout.addItem(self.verticalSpacer)
-
-        self.spacerItem13 = QSpacerItem(0, 5, QSizePolicy.Minimum, QSizePolicy.Fixed)
-
-        self.verticalLayout.addItem(self.spacerItem13)
-
-        self.startBtn = QPushButton(self.centralWidget)
-        self.startBtn.setObjectName(u"startBtn")
-
-        self.verticalLayout.addWidget(self.startBtn)
+        self.centralLayout = QVBoxLayout(self.centralWidget)
+        self.centralLayout.setSpacing(10)
+        self.centralLayout.setObjectName(u"centralLayout")
+        self.centralLayout.setContentsMargins(15, 10, 15, 15)
+        self.tabWidget = QTabWidget(self.centralWidget)
+        self.tabWidget.setObjectName(u"tabWidget")
+        self.tabWidget.setTabPosition(QTabWidget.North)
+        self.connectTab = QWidget()
+        self.connectTab.setObjectName(u"connectTab")
+        self.connectPageLayout = QVBoxLayout(self.connectTab)
+        self.connectPageLayout.setObjectName(u"connectPageLayout")
+        self.tabWidget.addTab(self.connectTab, "")
+        self.controlsTab = QWidget()
+        self.controlsTab.setObjectName(u"controlsTab")
+        self.controlsPageLayout = QVBoxLayout(self.controlsTab)
+        self.controlsPageLayout.setObjectName(u"controlsPageLayout")
+        self.tabWidget.addTab(self.controlsTab, "")
+        self.optionsTab = QWidget()
+        self.optionsTab.setObjectName(u"optionsTab")
+        self.optionsPageLayout = QVBoxLayout(self.optionsTab)
+        self.optionsPageLayout.setObjectName(u"optionsPageLayout")
+        self.tabWidget.addTab(self.optionsTab, "")
+        self.axisTab = QWidget()
+        self.axisTab.setObjectName(u"axisTab")
+        self.axisTunePageLayout = QVBoxLayout(self.axisTab)
+        self.axisTunePageLayout.setObjectName(u"axisTunePageLayout")
+        self.tabWidget.addTab(self.axisTab, "")
+
+        self.centralLayout.addWidget(self.tabWidget)
+
+        self.startButton = QPushButton(self.centralWidget)
+        self.startButton.setObjectName(u"startButton")
+
+        self.centralLayout.addWidget(self.startButton)
 
         self.statusLabel = QLabel(self.centralWidget)
         self.statusLabel.setObjectName(u"statusLabel")
         self.statusLabel.setAlignment(Qt.AlignCenter)
 
-        self.verticalLayout.addWidget(self.statusLabel)
+        self.centralLayout.addWidget(self.statusLabel)
 
         MainWindow.setCentralWidget(self.centralWidget)
 
@@ -389,29 +69,11 @@ class Ui_MainWindow(object):
     # setupUi
 
     def retranslateUi(self, MainWindow):
-        self.controlsTitleLabel.setText("")
-        self.speedLabel.setText("")
-        self.speedValueLabel.setText(QCoreApplication.translate("MainWindow", u"5", None))
-        self.toggleEnabledLabel.setText("")
-        self.toggleEnabledKey.setText("")
-        self.centerControlLabel.setText("")
-        self.centerControlKey.setText("")
-        self.enableFreecamLabel.setText("")
-        self.enableFreecamKey.setText("")
-        self.viewCenterLabel.setText("")
-        self.viewCenterKey.setText("")
-        self.cameraFovLabel.setText("")
-        self.taxiModeLabel.setText("")
-        self.taxiModeKey.setText("")
-        self.controllerLabel.setText("")
-        self.optionsTitleLabel.setText("")
-        self.showCursorLabel.setText("")
-        self.showHintLabel.setText("")
-        self.showIndicatorLabel.setText("")
-        self.buttonMappingLabel.setText("")
-        self.memorizeAxisPosLabel.setText("")
-        self.freecamAutoCenterLabel.setText("")
-        self.startBtn.setText("")
+        self.tabWidget.setTabText(self.tabWidget.indexOf(self.connectTab), QCoreApplication.translate("MainWindow", u"CONNECT", None))
+        self.tabWidget.setTabText(self.tabWidget.indexOf(self.controlsTab), QCoreApplication.translate("MainWindow", u"CONTROLS", None))
+        self.tabWidget.setTabText(self.tabWidget.indexOf(self.optionsTab), QCoreApplication.translate("MainWindow", u"OPTIONS", None))
+        self.tabWidget.setTabText(self.tabWidget.indexOf(self.axisTab), QCoreApplication.translate("MainWindow", u"AXIS", None))
+        self.startButton.setText("")
         self.statusLabel.setText("")
         pass
     # retranslateUi

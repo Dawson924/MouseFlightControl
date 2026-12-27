@@ -4,12 +4,15 @@
 # Environment
 .venv/
 .ruff_cache/
+.prompts/
 
 # Output
 build/
 dist/
 out/
-config.ini
+config/
+config.yml
+data.yml
 script.ini
 *.egg-info/
 *.pyc

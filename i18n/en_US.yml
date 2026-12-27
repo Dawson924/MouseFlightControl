@@ -1,55 +1,82 @@
+AutoConnect: Auto Connect
+AwaitingData: AWAITING DATA
+BackToModules: BACK TO MODULES
 ButtonMapping: Mouse Button Mapping
-CameraFov: Freecam Field of View
+CameraFov: Field of View
 CenterControl: Center Control
 CollectiveSpeed: Collective speed
 ConfigLoadFailed: 'Configuration failed to load: '
 ConfigSaveFailed: 'Configuration failed to save: '
 ConfigSaved: Configuration saved
+ConnectPage: Connect
+Connected: Connected
 Controlled: Controlled
 Controller: Flight Controller
-ControlsTitle: CONTROLS
-CurrentValue: Current value
+ControlsPage: Controls
+CurrentValue: 'Current value: %{value}'
 DebugEnabled: Debug mode is enabled
-DecreaseSpeed: Decrease speed
 DeviceNotFoundMessage: No available vJoy devices were found. Please visit the software's
   help page or the official vJoy website to find solutions
+Disconnected: Disconnected
 EnableFreecam: Enable Freecam
 Error: Runtime Error
+Extensions: Extensions
+FlightConnectNotInstalled: FlightConnect is not installed.
+FlightSim: Flight Simulator
 FreecamAutoCenter: Freecam Auto Center
 General: General
+GlobalSettings: Global Settings
 HelicopterController: Helicopter Mode
 HintOverlay: Hint Overlay
 ImportPreset: Import...
-IncreaseSpeed: Increase speed
+InstallFlightConnectPrompt: Do you want to install FlightConnect to your %{simulator}
+  directory?
+InstallationComplete: Installation Complete
+InstallationFailed: Installation Failed
+InstallationRequired: Installation Required
+InstallationSuccess: FlightConnect has been installed successfully.
 Installed: Installed
+JetPlaneController: Jetplane Control
+JoyAxis: Joy %{axis}
 Language: Language
+LocalSettings: Local Settings
 LogFile: Log file
 MemorizeAxisPos: Maintain Axis Position
+Modules: Modules
 MouseFlight: MouseFlight
 NoControl: No Control
+NoUserDataPathFound: No %{simulator} UserData path found or installation failed.
 None: None
-OptionsTitle: OPTIONS
-PlaneController: Plane Mode
-RudderSpeed: Rudder speed
+OptionsPage: Options
+PistonPlaneController: Piston Plane Control
+RudderLeft: Rudder Left
+RudderRight: Rudder Right
+RudderSpeed: Rudder Speed
 RuntimeEnv: Environment
+SaveChanges: Save Changes
 Scale: Scale
 ScreenInfo: Screen info
 Script: Script
+SelectExtension: Select an extension to configure
 Sensitive: Sensitive
 ShowCaptions: Captions
 ShowCursor: Show Cursor
 ShowIndicator: Controls Indicator
-Start: Start
+Start: START
 StartupSuccessful: Launched successfully
 StartupTime: Time startup
 StatusStopped: Status:stopped
 StatusWorking: Status:working
-Stop: Stop
+Stop: STOP
 TaxiMode: Taxi Mode
 TaxiModeOff: 'Taxi mode: Off'
 TaxiModeOn: 'Taxi mode: On'
-ThrottleSpeed: Throttle speed
-Title: MouseFlight
+ThrustDecrease: Thrust Decrease
+ThrustIncrease: Thrust Increase
+ThrustSpeed: Thrust Speed
+Title: Mouse Flight %{version}
 ToggleEnabled: Toggle Control
+TunePage: Axis
+UiScale: UI Scale
 VersionInfo: Version
 ViewCenter: View Center

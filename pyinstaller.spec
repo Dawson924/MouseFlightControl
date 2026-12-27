@@ -24,7 +24,9 @@ a = Analysis(
     ['src/main.py'],
     pathex=[],
     binaries=[],
-    datas=[(DIST_INFO, os.path.basename(DIST_INFO))],
+    datas=[
+        (DIST_INFO, os.path.basename(DIST_INFO)),
+    ],
     hiddenimports=[],
     hookspath=['./hooks'],
     hooksconfig={},
@@ -33,7 +35,7 @@ a = Analysis(
     exclude_binaries=False,
     win_no_prefer_redirects=False,
     cipher=block_cipher,
-    noarchive=False,
+    noarchive=True,
 )
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
@@ -56,5 +58,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='icon.ico',
+    icon='assets/icon.ico',
 )

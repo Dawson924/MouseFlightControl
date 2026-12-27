@@ -1,32 +1,5 @@
-CONFIG_FILE = 'config.ini'
-
-CONFIG = {
-    'General': {
-        'language': (str),
-        'flight_mode': (int),
-        'camera_fov': (int),
-    },
-    'Controls': {
-        'mouse_speed': (int),
-        'key_toggle': (str),
-        'key_center': (str),
-        'key_freecam': (str),
-        'key_view_center': (str),
-        'key_taxi': (str),
-    },
-    'Options': {
-        'show_cursor': (bool),
-        'show_hint': (bool),
-        'show_indicator': (bool),
-        'button_mapping': (bool),
-        'memorize_axis_pos': (bool),
-        'freecam_auto_center': (bool),
-    },
-    'Window': {
-        'w_size': (int),
-    },
-    'Flight': {},
-}
+CONFIG_FILE = 'config.yml'
+FLIGHT_FILE = 'data.yml'
 
 CONFIGURABLE = {
     'target_fps': (int, 60, 500),

@@ -1,0 +1,67 @@
+from PySide2.QtCore import Qt, QTimer
+from PySide2.QtGui import QBitmap, QColor, QCursor, QPainter, QPen
+from PySide2.QtWidgets import QApplication, QWidget
+
+
+class CursorGraph(QWidget):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.is_visible = False
+
+        self.setWindowFlags(
+            Qt.FramelessWindowHint
+            | Qt.WindowStaysOnTopHint
+            | Qt.X11BypassWindowManagerHint
+            | Qt.Tool
+            | Qt.WindowDoesNotAcceptFocus
+            | Qt.WindowTransparentForInput
+        )
+        self.setAttribute(Qt.WA_TranslucentBackground)
+
+        cross_size = 20
+        self.resize(cross_size // self.devicePixelRatio(), cross_size // self.devicePixelRatio())
+
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.update_position)
+
+        self.blank_cursor = QCursor(QBitmap(1, 1), QBitmap(1, 1))
+
+        self.hide()
+
+    def update_position(self):
+        """跟随鼠标移动窗口"""
+        if not self.is_visible:
+            return
+        global_pos = QCursor.pos()
+        x = global_pos.x() - self.width() // 2
+        y = global_pos.y() - self.height() // 2
+        self.move(x, y)
+
+    def paintEvent(self, event):
+        """绘制自定义光标图标"""
+        if not self.is_visible:
+            return
+
+        painter = QPainter(self)
+
+        painter.translate(self.width() / 2, self.height() / 2)
+
+        pen = QPen(QColor(255, 255, 0), 2)
+        painter.setPen(pen)
+
+        # 绘制十字
+        size = 8
+        painter.drawLine(-size, 0, size, 0)  # 水平线
+        painter.drawLine(0, -size, 0, size)  # 垂直线
+
+    def show_cursor(self, flag):
+        if flag:
+            self.is_visible = True
+            self.show()
+            self.timer.start()
+            QApplication.setOverrideCursor(self.blank_cursor)
+        else:
+            self.is_visible = False
+            self.timer.stop()
+            self.hide()
+            QApplication.restoreOverrideCursor()

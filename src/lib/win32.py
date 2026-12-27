@@ -1,7 +1,10 @@
 import ctypes
+import os
 from ctypes import wintypes
 from typing import Callable, Optional
 
+from PySide2 import QtWidgets
+from PySide2.QtGui import QScreen
 from PySide2.QtWidgets import QMessageBox, QWidget
 
 from common.win32 import SPI_GETMOUSESPEED, SPI_SETMOUSESPEED
@@ -13,9 +16,7 @@ def set_mouse_speed(speed):
 
 def get_mouse_speed():
     speed = ctypes.c_int()
-    ctypes.windll.user32.SystemParametersInfoW(
-        SPI_GETMOUSESPEED, 0, ctypes.byref(speed), 0
-    )
+    ctypes.windll.user32.SystemParametersInfoW(SPI_GETMOUSESPEED, 0, ctypes.byref(speed), 0)
     return speed.value
 
 
@@ -43,9 +44,7 @@ def get_process_dpi_awareness():
                 PROCESS_SYSTEM_DPI_AWARE: 'PROCESS_SYSTEM_DPI_AWARE',
                 PROCESS_PER_MONITOR_DPI_AWARE: 'PROCESS_PER_MONITOR_DPI_AWARE',
             }
-            return awareness.value, mode_names.get(
-                awareness.value, f'UNKNOWN ({awareness.value})'
-            )
+            return awareness.value, mode_names.get(awareness.value, f'UNKNOWN ({awareness.value})')
         else:
             return None, f'ERROR_CODE: {hr}'
     except Exception as e:
@@ -64,6 +63,58 @@ def set_process_dpi_awareness(mode):
             return True
     except Exception:
         return False
+
+
+def get_screen_geometry(window: int, screen: QScreen):
+    from loguru import logger
+
+    try:
+        if not screen:
+            screen = QtWidgets.QApplication.primaryScreen()
+
+        logical_rect = screen.geometry()
+        width = logical_rect.width()
+        height = logical_rect.height()
+        center_x = width / 2
+        center_y = height / 2
+
+        scale = 1.0
+        if os.name == 'nt':
+            try:
+                scale = screen.devicePixelRatio()
+
+                user32 = ctypes.windll.user32
+                hwnd = window if window != 0 else None
+                if hwnd is not None and hwnd > 0:
+                    try:
+                        GetDpiForWindow = user32.GetDpiForWindow
+                        GetDpiForWindow.argtypes = [ctypes.c_void_p]
+                        GetDpiForWindow.restype = ctypes.c_int
+
+                        dpi_x = GetDpiForWindow(hwnd)
+                        if dpi_x > 0:
+                            scale = dpi_x / 96.0
+                    except Exception as e:
+                        logger.error(f'Failed to get DPI for window {window}: {e}')
+                        import traceback
+
+                        traceback.print_exc()
+
+            except Exception as e:
+                logger.error(f'Failed to get DPI: {e}')
+                import traceback
+
+                traceback.print_exc()
+                scale = 1.0
+
+        return width, height, center_x, center_y, scale
+    except Exception as e:
+        logger.error(f'Failed to get screen geometry: {e}')
+        import traceback
+
+        traceback.print_exc()
+
+        return 1920, 1080, 960, 540, 1.0
 
 
 class MessageBox:
@@ -183,15 +234,10 @@ class MessageBox:
         msg_box.setStandardButtons(buttons)
         msg_box.setDefaultButton(default_button)
 
-        if self.parent:
-            parent_geo = self.parent.geometry()
-            msg_geo = msg_box.frameGeometry()
-            msg_geo.moveCenter(parent_geo.center())
-            msg_box.move(msg_geo.topLeft())
-        else:
-            msg_box.move(
-                msg_box.screen().availableGeometry().center() - msg_box.rect().center()
-            )
+        screen = msg_box.screen().availableGeometry()
+        msg_w = msg_box.sizeHint().width()
+        msg_h = msg_box.sizeHint().height()
+        msg_box.move(screen.center().x() - msg_w // 2, screen.center().y() - msg_h // 2)
 
         result = msg_box.exec_()
         return result
