@@ -52,6 +52,9 @@ from ui.page.connect_widgets import ImageCard, ImagePixmap
 from ui.style import apply_layout
 from ui.widgets import ComboBox
 
+# Maximum option rows rendered on one page before splitting into another page.
+MAX_FIELDS_PER_PAGE = 4
+
 
 class ConnectPage(AbstractPage):
     def __init__(self, parent=None):
@@ -63,7 +66,6 @@ class ConnectPage(AbstractPage):
         self._in_spectator = False
         self._current_page = 1
         self._current_mode = 0
-        self._fields_per_page = 8
         self._total_pages = 1
         self._baseline_inputs = {}
 
@@ -135,6 +137,43 @@ class ConnectPage(AbstractPage):
         self.flight_layout = QVBoxLayout(flight_panel)
         apply_layout(self.flight_layout, margins=connect_style.flight_margins)
 
+        # Pagination header: prev arrow (left) + title (center) + next arrow (right)
+        self.prev_button = QLabel('<')
+        self.prev_button.setAlignment(Qt.AlignCenter)
+        connect_style.apply(self.prev_button, 'page_button')
+        self.prev_button.setCursor(Qt.PointingHandCursor)
+        self.prev_button.mousePressEvent = self._prev_page
+
+        self.next_button = QLabel('>')
+        self.next_button.setAlignment(Qt.AlignCenter)
+        connect_style.apply(self.next_button, 'page_button')
+        self.next_button.setCursor(Qt.PointingHandCursor)
+        self.next_button.mousePressEvent = self._next_page
+
+        self._option_header_label = QLabel()
+        self._option_header_key = ''
+        connect_style.apply(self._option_header_label, 'option_header')
+
+        self.header_layout = QHBoxLayout()
+        self.header_layout.addWidget(self.prev_button)
+        self.header_layout.addStretch()
+        self.header_layout.addWidget(self._option_header_label)
+        self.header_layout.addStretch()
+        self.header_layout.addWidget(self.next_button)
+
+        # Scrollable option rows
+        self.options_scroll = QScrollArea()
+        self.options_scroll.setWidgetResizable(True)
+        self.options_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOn)
+        connect_style.apply(self.options_scroll, 'options_scroll')
+        self.options_container = QWidget()
+        connect_style.apply(self.options_container, 'options_container')
+        self.options_layout = QVBoxLayout(self.options_container)
+        apply_layout(self.options_layout, spacing=connect_style.panel_spacing)
+        self.options_scroll.setWidget(self.options_container)
+        self.options_scroll.verticalScrollBar().rangeChanged.connect(self._update_scrollbar_state)
+        self._update_scrollbar_state(0, 0)
+
         self.returnLabel = QLabel()
         self.returnLabel.setText(i18n.t('BackToModules'))
         self.returnLabel.setObjectName('returnLabel')
@@ -154,34 +193,13 @@ class ConnectPage(AbstractPage):
         connect_style.apply(self.save_button, 'save_button')
         self.save_button.clicked.connect(self._save_changes)
         self.save_button.hide()
-        self.flight_layout.addWidget(self.save_button, 0, Qt.AlignHCenter)
 
-        self.page_navigation = QWidget()
-        connect_style.apply(self.page_navigation, 'page_navigation')
-        nav_layout = QHBoxLayout(self.page_navigation)
-        apply_layout(nav_layout, spacing=connect_style.nav_spacing, margins=connect_style.nav_margins)
-        self.prev_button = QLabel('<')
-        self.prev_button.setAlignment(Qt.AlignCenter)
-        connect_style.apply(self.prev_button, 'page_button')
-        self.prev_button.setCursor(Qt.PointingHandCursor)
-        self.prev_button.mousePressEvent = self._prev_page
-        self.page_label = QLabel('1')
-        self.page_label.setAlignment(Qt.AlignCenter)
-        connect_style.apply(self.page_label, 'page_label')
-        self.next_button = QLabel('>')
-        self.next_button.setAlignment(Qt.AlignCenter)
-        connect_style.apply(self.next_button, 'page_button')
-        self.next_button.setCursor(Qt.PointingHandCursor)
-        self.next_button.mousePressEvent = self._next_page
-        nav_layout.addStretch()
-        nav_layout.addWidget(self.prev_button)
-        nav_layout.addWidget(self.page_label)
-        nav_layout.addWidget(self.next_button)
-        nav_layout.addStretch()
+        self.flight_layout.addLayout(self.header_layout)
+        self.flight_layout.addWidget(self.options_scroll, 1)
+        self.flight_layout.addWidget(self.save_button, 0, Qt.AlignHCenter)
 
         self.module_panel_layout.addWidget(image_section)
         self.module_panel_layout.addWidget(flight_panel, 1)
-        self.module_panel_layout.addWidget(self.page_navigation)
         self.module_panel_layout.addWidget(self.returnLabel, 0, Qt.AlignCenter)
 
         self.module_list.setWidget(self.list_container)
@@ -406,7 +424,6 @@ class ConnectPage(AbstractPage):
             self._set_model_label(i18n.t('AwaitingData') + '. . .')
             self._set_model_image(None)
             self._render_options(0)
-            self.page_navigation.hide()
             return
 
         module = self.modules.get(mod_id)
@@ -421,57 +438,83 @@ class ConnectPage(AbstractPage):
 
     # --------------------------------------------------------- option rendering
 
-    def _render_options(self, mode):
-        self._current_page = 1
-        self._current_mode = mode
-        self._clear_options()
+    def _get_field_groups(self, mode):
+        """Group flight options into per-page groups.
 
-        _fields = self._get_flight_options(mode)
-
-        if not _fields:
-            label = QLabel(
-                'NO MODULE SELECTED' if not self.config['auto_connect'] else i18n.t('AwaitingData') + '. . .'
-            )
-            label.setAlignment(Qt.AlignCenter)
-            connect_style.apply(label, 'empty_options')
-            self.flight_layout.insertWidget(0, label)
-            return
-
+        ``camera_fov``/speed fields are local (per-module) settings; keybinds
+        are global settings. Each group is split into pages of at most
+        ``MAX_FIELDS_PER_PAGE`` fields.
+        """
         input_spec = FlightData.SPEC['Input']
-        all_fields = []
-        for field_name in _fields:
+        local = []
+        global_ = []
+        for field_name in self._get_flight_options(mode):
             if field_name not in input_spec:
                 continue
             field_spec = input_spec[field_name]
             if 'widget' not in field_spec:
                 continue
-            all_fields.append((field_name, field_spec))
+            (local if field_name in MODULE_CONFIG_FIELDS else global_).append((field_name, field_spec))
 
-        self._total_pages = max(1, (len(all_fields) + self._fields_per_page - 1) // self._fields_per_page)
-        self._update_pagination()
+        groups = []
+        for header_key, fields in (('LocalSettings', local), ('GlobalSettings', global_)):
+            for i in range(0, len(fields), MAX_FIELDS_PER_PAGE):
+                groups.append((header_key, fields[i : i + MAX_FIELDS_PER_PAGE]))
+        return groups
 
-        start_idx = (self._current_page - 1) * self._fields_per_page
-        end_idx = start_idx + self._fields_per_page
-        page_fields = all_fields[start_idx:end_idx]
+    def _update_scrollbar_state(self, min_val, max_val):
+        bar = self.options_scroll.verticalScrollBar()
+        if max_val > min_val:
+            bar.setStyleSheet('')
+        else:
+            bar.setStyleSheet('QScrollBar::handle:vertical { background-color: transparent; }')
 
-        spec_group = dict(page_fields)
+    def _set_pagination_visible(self, visible):
+        self.prev_button.setVisible(visible)
+        self.next_button.setVisible(visible)
+        self._option_header_label.setVisible(visible)
 
-        WidgetFactory.populate_from_spec(self.flight_layout, spec_group, self.set_flight_data, self)
+    def _add_option_header(self, header_key):
+        self._option_header_key = header_key
+        self._option_header_label.setText(i18n.t(header_key))
 
+    def _render_page(self, group):
+        header_key, fields = group
+        self._add_option_header(header_key)
+
+        spec_group = dict(fields)
+        WidgetFactory.populate_from_spec(self.options_layout, spec_group, self.set_flight_data, self)
         for field_name, field_spec in spec_group.items():
             self.ui_elements.update({field_name: [field_spec['type']]})
-
         WidgetFactory.retranslate_from_spec(spec_group, self)
-        WidgetFactory.add_stretch(self.flight_layout)
-        self.flight_layout.addWidget(self.save_button, 0, Qt.AlignHCenter)
+        WidgetFactory.add_stretch(self.options_layout)
+
+    def _render_options(self, mode):
+        self._current_page = 1
+        self._current_mode = mode
+        self._clear_options()
+
+        groups = self._get_field_groups(mode)
+
+        if not groups:
+            self._set_pagination_visible(False)
+            label = QLabel(
+                'NO MODULE SELECTED' if not self.config['auto_connect'] else i18n.t('AwaitingData') + '. . .'
+            )
+            label.setAlignment(Qt.AlignCenter)
+            connect_style.apply(label, 'empty_options')
+            self.options_layout.addWidget(label)
+            return
+
+        self._set_pagination_visible(True)
+        self._total_pages = len(groups)
+        self._update_pagination()
+
+        self._render_page(groups[self._current_page - 1])
 
     def _update_pagination(self):
-        self.page_label.setText(f'{self._current_page}/{self._total_pages}')
-        is_pagination_needed = self._total_pages > 1
-        self.page_navigation.setVisible(is_pagination_needed)
-        if is_pagination_needed:
-            self.prev_button.setEnabled(self._current_page > 1)
-            self.next_button.setEnabled(self._current_page < self._total_pages)
+        self.prev_button.setEnabled(self._current_page > 1)
+        self.next_button.setEnabled(self._current_page < self._total_pages)
 
     def _prev_page(self, event=None):
         if self._current_page > 1:
@@ -485,48 +528,28 @@ class ConnectPage(AbstractPage):
 
     def _render_current_page(self):
         mode = getattr(self, '_current_mode', 0)
-        _fields = self._get_flight_options(mode)
+        groups = self._get_field_groups(mode)
 
-        if not _fields:
+        if not groups:
             return
 
-        input_spec = FlightData.SPEC['Input']
-        all_fields = []
-        for field_name in _fields:
-            if field_name not in input_spec:
-                continue
-            field_spec = input_spec[field_name]
-            if 'widget' not in field_spec:
-                continue
-            all_fields.append((field_name, field_spec))
-
-        start_idx = (self._current_page - 1) * self._fields_per_page
-        end_idx = start_idx + self._fields_per_page
-        page_fields = all_fields[start_idx:end_idx]
-
         self._clear_option_widgets()
-
-        spec_group = dict(page_fields)
-
-        WidgetFactory.populate_from_spec(self.flight_layout, spec_group, self.set_flight_data, self)
-
-        for field_name, field_spec in spec_group.items():
-            self.ui_elements.update({field_name: [field_spec['type']]})
-
-        WidgetFactory.retranslate_from_spec(spec_group, self)
-        WidgetFactory.add_stretch(self.flight_layout)
-        self.flight_layout.addWidget(self.save_button, 0, Qt.AlignHCenter)
-
+        self._render_page(groups[self._current_page - 1])
         self._update_pagination()
         self.update_states()
 
+    def _clear_field_attrs(self):
+        for field_name in list(self.ui_elements):
+            for attr in (field_name, f'{field_name}Label'):
+                if hasattr(self, attr):
+                    delattr(self, attr)
+
     def _clear_option_widgets(self):
-        self.flight_layout.removeWidget(self.save_button)
-        while self.flight_layout.count():
-            item = self.flight_layout.takeAt(0)
+        self._clear_field_attrs()
+
+        while self.options_layout.count():
+            item = self.options_layout.takeAt(0)
             if item.widget():
-                if item.widget() == self.page_navigation:
-                    continue
                 item.widget().deleteLater()
             elif item.layout():
                 self._delete_layout(item.layout())
@@ -534,12 +557,11 @@ class ConnectPage(AbstractPage):
         self.ui_elements.clear()
 
     def _clear_options(self):
-        self.flight_layout.removeWidget(self.save_button)
-        while self.flight_layout.count():
-            item = self.flight_layout.takeAt(0)
+        self._clear_field_attrs()
+
+        while self.options_layout.count():
+            item = self.options_layout.takeAt(0)
             if item.widget():
-                if item.widget() == self.page_navigation:
-                    continue
                 item.widget().deleteLater()
             elif item.layout():
                 self._delete_layout(item.layout())
@@ -738,6 +760,9 @@ class ConnectPage(AbstractPage):
         self.simulatorLabel.setText(i18n.t('FlightSim'))
         self.returnLabel.setText(i18n.t('BackToModules'))
         self.save_button.setText(i18n.t('SaveChanges'))
+
+        if self._option_header_key:
+            self._option_header_label.setText(i18n.t(self._option_header_key))
 
         flight_mode = self.flight.get('flight_mode', 0)
         option_fields = self._get_flight_options(flight_mode)

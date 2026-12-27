@@ -11,7 +11,7 @@ from ui.style import scale_qss
 
 # Base (100%) window size in logical pixels; scaled by the UI zoom factor.
 BASE_WIDTH = 350
-BASE_HEIGHT = 550
+BASE_HEIGHT = 520
 
 
 def build_stylesheet(edit_width: int) -> str:

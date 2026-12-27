@@ -117,10 +117,6 @@ class ConnectStyle(StyleSheet):
         }
     """
 
-    page_navigation = """
-        background-color: transparent;
-    """
-
     page_button = """
         QLabel {
             font-size: 10pt;
@@ -131,16 +127,9 @@ class ConnectStyle(StyleSheet):
         }
         QLabel:hover {
             color: #409EFF;
-            background-color: #e0e0e0;
-            border-radius: 4px;
         }
-    """
-
-    page_label = """
-        QLabel {
-            font-size: 9pt;
-            color: #606266;
-            min-width: 30px;
+        QLabel:disabled {
+            color: #c0c4cc;
         }
     """
 
@@ -149,6 +138,48 @@ class ConnectStyle(StyleSheet):
             font-size: 8pt;
             font-weight: 400;
             color: #888888;
+        }
+    """
+
+    option_header = """
+        QLabel {
+            font-size: 9pt;
+            font-weight: 600;
+            color: #606266;
+            margin-top: 10px;
+            margin-bottom: 10px;
+        }
+    """
+
+    options_scroll = """
+        QScrollArea {
+            border: none;
+            background-color: transparent;
+        }
+        QScrollBar:vertical {
+            background-color: transparent;
+            width: 6px;
+            margin: 0px 0px 0px 0px;
+        }
+        QScrollBar::handle:vertical {
+            background-color: #c0c4cc;
+            border-radius: 3px;
+            min-height: 20px;
+        }
+        QScrollBar::handle:vertical:hover {
+            background-color: #909399;
+        }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+            height: 0px;
+        }
+        QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+            background-color: transparent;
+        }
+    """
+
+    options_container = """
+        QWidget {
+            background-color: transparent;
         }
     """
 
@@ -166,8 +197,6 @@ class ConnectStyle(StyleSheet):
     title_spacing = 0
     title_margins = (8, 6, 6, 6)
     flight_margins = (10, 10, 10, 10)
-    nav_spacing = 10
-    nav_margins = (0, 0, 0, 0)
 
 
 connect_style = ConnectStyle()

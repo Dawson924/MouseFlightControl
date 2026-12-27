@@ -8,11 +8,11 @@ CollectiveSpeed: Collective speed
 ConfigLoadFailed: 'Configuration failed to load: '
 ConfigSaveFailed: 'Configuration failed to save: '
 ConfigSaved: Configuration saved
-ConnectPage: CONNECT
+ConnectPage: Connect
 Connected: Connected
 Controlled: Controlled
 Controller: Flight Controller
-ControlsPage: CONTROLS
+ControlsPage: Controls
 CurrentValue: 'Current value: %{value}'
 DebugEnabled: Debug mode is enabled
 DeviceNotFoundMessage: No available vJoy devices were found. Please visit the software's
@@ -25,6 +25,7 @@ FlightConnectNotInstalled: FlightConnect is not installed.
 FlightSim: Flight Simulator
 FreecamAutoCenter: Freecam Auto Center
 General: General
+GlobalSettings: Global Settings
 HelicopterController: Helicopter Mode
 HintOverlay: Hint Overlay
 ImportPreset: Import...
@@ -38,6 +39,7 @@ Installed: Installed
 JetPlaneController: Jetplane Control
 JoyAxis: Joy %{axis}
 Language: Language
+LocalSettings: Local Settings
 LogFile: Log file
 MemorizeAxisPos: Maintain Axis Position
 Modules: Modules
@@ -45,7 +47,7 @@ MouseFlight: MouseFlight
 NoControl: No Control
 NoUserDataPathFound: No %{simulator} UserData path found or installation failed.
 None: None
-OptionsPage: OPTIONS
+OptionsPage: Options
 PistonPlaneController: Piston Plane Control
 RudderLeft: Rudder Left
 RudderRight: Rudder Right
@@ -74,7 +76,7 @@ ThrustIncrease: Thrust Increase
 ThrustSpeed: Thrust Speed
 Title: Mouse Flight %{version}
 ToggleEnabled: Toggle Control
-TunePage: AXIS
+TunePage: Axis
 UiScale: UI Scale
 VersionInfo: Version
 ViewCenter: View Center

@@ -4,6 +4,7 @@
 # Environment
 .venv/
 .ruff_cache/
+.prompts/
 
 # Output
 build/

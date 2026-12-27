@@ -132,9 +132,9 @@ class MainWindow(QtWidgets.QMainWindow, WindowStyle):
         QMetaObject.connectSlotsByName(self)
 
         if self.config.get('width') == 0:
-            self.config.set('width', 350)
+            self.config.set('width', BASE_WIDTH)
         if self.config.get('height') == 0:
-            self.config.set('height', 550)
+            self.config.set('height', BASE_HEIGHT)
 
         ui_scale.apply(self.config.get('ui_scale'))
 

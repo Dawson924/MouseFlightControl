@@ -24,6 +24,7 @@ FlightConnectNotInstalled: FlightConnect 未安装。
 FlightSim: 模拟飞行
 FreecamAutoCenter: 自由视角自动回中
 General: 通用
+GlobalSettings: 全局设置
 HelicopterController: 直升机模式
 HintOverlay: 提示覆盖
 ImportPreset: 导入...
@@ -36,6 +37,7 @@ Installed: 已安装
 JetPlaneController: 喷气机模式
 JoyAxis: '%{axis} 轴'
 Language: 语言
+LocalSettings: 本机设置
 LogFile: 日志文件
 MemorizeAxisPos: 维持摇杆位置
 Modules: 模块

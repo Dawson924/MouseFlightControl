@@ -31,7 +31,10 @@ PISTON_PLANE_INPUTS = [
     'rudder_right',
 ]
 
-MODULE_CONFIG_FIELDS = set(JET_PLANE_INPUTS) | set(HELICOPTER_INPUTS) | set(PISTON_PLANE_INPUTS)
+# Per-module fields written back to a module's manifest. Only camera FOV and
+# the numeric speed settings are stored per-module; the keybind fields
+# (throttle_*, collective_*, rudder_*) are global and must NOT be written here.
+MODULE_CONFIG_FIELDS = {'camera_fov', 'thrust_speed', 'rudder_speed'}
 
 
 def group_modules(modules, simulator):

@@ -1,80 +1,80 @@
-AutoConnect: Автоподключение
-AwaitingData: ОЖИДАНИЕ ДАННЫХ
+AutoConnect: Автоподкл
+AwaitingData: ОЖИДАНИЕ
 BackToModules: В МОДУЛИ
-ButtonMapping: Назначение кнопок мыши
-CameraFov: Поле зрения свободной камеры
-CenterControl: Центрирование управления
-CollectiveSpeed: Скорость коллектива
-ConfigLoadFailed: 'Не удалось загрузить конфигурацию: '
-ConfigSaveFailed: 'Не удалось сохранить конфигурацию: '
-ConfigSaved: Конфигурация сохранена
-ConnectPage: ПОДКЛЮЧЕНИЕ
+ButtonMapping: Кнопки мыши
+CameraFov: Угол обзора
+CenterControl: Центрировать
+CollectiveSpeed: Коллектив
+ConfigLoadFailed: 'Ошибка загрузки конфига: '
+ConfigSaveFailed: 'Ошибка сохранения конфига: '
+ConfigSaved: Конфиг сохранен
+ConnectPage: ПОДКЛ
 Connected: Подключено
 Controlled: Управляется
-Controller: Контроллер полета
-ControlsPage: УПРАВЛЕНИЕ
-CurrentValue: 'Текущее значение: %{value}'
-DebugEnabled: Режим отладки включен
-DeviceNotFoundMessage: Не найдено доступных устройств vJoy. Пожалуйста, посетите страницу
-  помощи программного обеспечения или официальный сайт vJoy, чтобы найти решения
+Controller: Контроллер
+ControlsPage: УПРАВЛ
+CurrentValue: 'Значение: %{value}'
+DebugEnabled: Отладка включена
+DeviceNotFoundMessage: Не найдено устройств vJoy. Посетите страницу помощи или сайт vJoy.
 Disconnected: Отключено
-EnableFreecam: Включить свободную камеру
-Error: Ошибка выполнения
+EnableFreecam: Свободная камера
+Error: Ошибка
 Extensions: Расширения
 FlightConnectNotInstalled: FlightConnect не установлен.
-FlightSim: Симулятор полетов
-FreecamAutoCenter: Автоцентрирование свободной камеры
+FlightSim: Симулятор
+FreecamAutoCenter: Автоцентрирование
 General: Общие
-HelicopterController: Режим вертолета
+GlobalSettings: Глобальные
+HelicopterController: Вертолет
 HintOverlay: Подсказки
 ImportPreset: Импорт...
-InstallFlightConnectPrompt: Хотите установить скрипт FlightConnect в директорию %{simulator}?
-InstallationComplete: Установка завершена
+InstallFlightConnectPrompt: Установить FlightConnect в %{simulator}?
+InstallationComplete: Установлено
 InstallationFailed: Ошибка установки
 InstallationRequired: Требуется установка
-InstallationSuccess: FlightConnect успешно установлен.
+InstallationSuccess: FlightConnect установлен.
 Installed: Установлено
-JetPlaneController: Режим самолета
+JetPlaneController: Самолет
 JoyAxis: Ось %{axis}
 Language: Язык
+LocalSettings: Локальные
 LogFile: Лог-файл
-MemorizeAxisPos: Сохранение позиции осей
+MemorizeAxisPos: Запомнить оси
 Modules: Модули
 MouseFlight: MouseFlight
 NoControl: Без управления
-NoUserDataPathFound: Директория UserData %{simulator} не найдена или установка не
-  удалась.
+NoUserDataPathFound: Путь UserData %{simulator} не найден.
 None: Нет
 OptionsPage: ОПЦИИ
-PistonPlaneController: Режим винтового самолета
+PistonPlaneController: Винтовой самолет
 RudderLeft: Руль влево
 RudderRight: Руль вправо
-RudderSpeed: Скорость руля
+RudderSpeed: Руль
 RuntimeEnv: Окружение
-SaveChanges: Сохранить изменения
+SaveChanges: Сохранить
 Scale: Масштаб
-ScreenInfo: Информация о экране
+ScreenInfo: Экран
 Script: Скрипт
-SelectExtension: Выберите расширение для настройки
+SelectExtension: Выберите расширение
 Sensitive: Чувствительность
 ShowCaptions: Подписи
-ShowCursor: Показать курсор
-ShowIndicator: Индикатор управления
+ShowCursor: Курсор
+ShowIndicator: Индикатор
 Start: СТАРТ
-StartupSuccessful: Успешно запущено
+StartupSuccessful: Запущено
 StartupTime: Время запуска
-StatusStopped: 'Состояние: остановлено'
-StatusWorking: 'Состояние: работает'
+StatusStopped: Остановлено
+StatusWorking: Работает
 Stop: СТОП
-TaxiMode: Режим таксировки
-TaxiModeOff: 'Режим таксировки: Выключен'
-TaxiModeOn: 'Режим таксировки: Включен'
-ThrustDecrease: Уменьшить скорость
-ThrustIncrease: Увеличить скорость
-ThrustSpeed: Скорость дросселя
+TaxiMode: Таксировка
+TaxiModeOff: 'Таксировка: ВЫКЛ'
+TaxiModeOn: 'Таксировка: ВКЛ'
+ThrustDecrease: Уменьшить
+ThrustIncrease: Увеличить
+ThrustSpeed: Дроссель
 Title: Mouse Flight %{version}
-ToggleEnabled: Переключить управление
+ToggleEnabled: Переключить
 TunePage: ОСИ
-UiScale: Масштаб интерфейса
+UiScale: Масштаб UI
 VersionInfo: Версия
 ViewCenter: Центр вида
