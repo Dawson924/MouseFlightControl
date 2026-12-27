@@ -8,6 +8,18 @@ def main():
     source_dir = os.getcwd()
     spec_file = os.path.join(source_dir, 'pyinstaller.spec')
     target_dir = os.path.join(source_dir, 'out')
+    
+    print(f'Current working directory: {source_dir}')
+    print(f'Python executable path: {sys.executable}')
+    print(f'PyInstaller spec file path: {spec_file}')
+    print(f'Target output directory: {target_dir}')
+    
+    if not os.path.exists(spec_file):
+        print(f'Error: PyInstaller spec file {spec_file} not found')
+        print('File list in current directory:')
+        for file in os.listdir(source_dir):
+            print(f'  - {file}')
+        sys.exit(1)
 
     print(f'Working directory: {source_dir}')
     print(f'Python executable: {sys.executable}')
@@ -46,6 +58,8 @@ def main():
 
         folders_to_copy = ['assets', 'i18n', 'modules', 'extensions']
 
+        folders_to_copy = ['assets', 'i18n', 'Inits', 'Scripts', 'Lua', 'Joycons']
+        
         for folder in folders_to_copy:
             src = os.path.join(source_dir, folder)
             dest = os.path.join(target_dir, folder)
