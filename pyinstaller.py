@@ -22,6 +22,17 @@ def main():
         sys.exit(1)
 
     try:
+        if os.path.exists(target_dir):
+            print(f'Cleaning target directory: {target_dir}')
+            for name in os.listdir(target_dir):
+                path = os.path.join(target_dir, name)
+                if os.path.isfile(path) or os.path.islink(path):
+                    os.unlink(path)
+                else:
+                    shutil.rmtree(path)
+        else:
+            os.makedirs(target_dir, exist_ok=True)
+
         print('\nStarting PyInstaller packaging...')
 
         subprocess.run(
