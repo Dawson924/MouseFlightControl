@@ -6,6 +6,18 @@ from typing import Any, Dict, Optional
 import yaml
 
 
+def _yaml_scalar(value: str) -> str:
+    """Return ``value`` quoted when YAML would parse it back as a non-string."""
+    if value == '' or any(c in value for c in '`\'"\n\r'):
+        return f"'{value}'"
+    try:
+        if not isinstance(yaml.safe_load(value), str):
+            return f"'{value}'"
+    except Exception:
+        return f"'{value}'"
+    return value
+
+
 class YamlStorage:
     SPEC: Dict[str, Dict[str, Any]] = {}
     DEFAULT_GROUP: Optional[str] = None
@@ -204,10 +216,7 @@ class YamlStorage:
                             if key in axis_data:
                                 value = axis_data[key]
                                 if isinstance(value, str):
-                                    if any(c in value for c in '`\'"\n\r'):
-                                        result.append(f"    {key}: '{value}'")
-                                    else:
-                                        result.append(f'    {key}: {value}')
+                                    result.append(f"    {key}: {_yaml_scalar(value)}")
                                 else:
                                     result.append(f'    {key}: {value}')
                 else:
@@ -215,10 +224,7 @@ class YamlStorage:
                         if field in section_data:
                             value = section_data[field]
                             if isinstance(value, str):
-                                if any(c in value for c in '`\'"\n\r'):
-                                    result.append(f"  {field}: '{value}'")
-                                else:
-                                    result.append(f'  {field}: {value}')
+                                result.append(f'  {field}: {_yaml_scalar(value)}')
                             else:
                                 result.append(f'  {field}: {value}')
 
